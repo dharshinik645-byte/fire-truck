@@ -1,6 +1,11 @@
 const LANES = [120, 220, 320, 420];
+// City street geometry (matches renderer.js zones)
+const BUILDING_LEFT_END = 54;
+const SIDEWALK_LEFT_END = 70;
 const ROAD_LEFT = 78;
 const ROAD_RIGHT = 462;
+const SIDEWALK_RIGHT_START = 470;
+const BUILDING_RIGHT_START = 486;
 const ROAD_TOP = 92;
 const ROAD_BOTTOM = 784;
 const LOGICAL_HEIGHT = 800;
@@ -42,6 +47,7 @@ export class Game {
     this.hydrantTimer = 2.4;
     this.shakeTime = 0;
     this.invulnTimer = 0;
+    this.curbSparkTimer = 0;
     this.isSpraying = false;
 
     this.player = {
@@ -85,6 +91,7 @@ export class Game {
     this.time += safeDt;
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
+    if (this.curbSparkTimer > 0) this.curbSparkTimer = Math.max(0, this.curbSparkTimer - safeDt);
 
     // Difficulty ramps smoothly over time, clamped within road speed limits
     this.baseSpeed = Math.min(680, 340 + this.time * 6.5);
@@ -120,11 +127,25 @@ export class Game {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
-    // Horizontal road boundary restrictions
+    this.clampToRoad(p, true);
+
+    p.tilt = (p.vx / MAX_VX) * 0.12;
+  }
+
+  clampToRoad(p, emitCurbSparks = false) {
+    // Prevent entering sidewalks (54..70, 470..486) and buildings (0..54, 486..540)
     if (p.x < ROAD_LEFT) {
+      if (emitCurbSparks && p.vx < -40 && this.curbSparkTimer <= 0) {
+        this.spawnBurst(ROAD_LEFT, p.y + p.height / 2, '#facc15', 4);
+        this.curbSparkTimer = 0.18;
+      }
       p.x = ROAD_LEFT;
       p.vx = 0;
     } else if (p.x + p.width > ROAD_RIGHT) {
+      if (emitCurbSparks && p.vx > 40 && this.curbSparkTimer <= 0) {
+        this.spawnBurst(ROAD_RIGHT, p.y + p.height / 2, '#facc15', 4);
+        this.curbSparkTimer = 0.18;
+      }
       p.x = ROAD_RIGHT - p.width;
       p.vx = 0;
     }
@@ -137,8 +158,6 @@ export class Game {
       p.y = ROAD_BOTTOM - p.height;
       p.vy = 0;
     }
-
-    p.tilt = (p.vx / MAX_VX) * 0.12;
   }
 
   updateWaterCannon(dt) {
@@ -319,11 +338,54 @@ export class Game {
         this.audio.play('pickup');
         this.addPopup(ent.x + ent.width / 2, ent.y, '+30 WATER', '#38bdf8');
         this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#38bdf8', 10);
+      } else if (ent.kind === 'obstacle') {
+        this.resolveSolidCollision(p, ent, pad);
+        if (this.invulnTimer <= 0) {
+          this.handleCrash(ent);
+        }
       } else if (this.invulnTimer <= 0) {
         this.entities.splice(i, 1);
         this.handleCrash(ent);
       }
     }
+  }
+
+  resolveSolidCollision(p, ent, pad) {
+    const pLeft = p.x + pad;
+    const pRight = p.x + p.width - pad;
+    const pTop = p.y + pad;
+    const pBottom = p.y + p.height - pad;
+
+    const eLeft = ent.x + 4;
+    const eRight = ent.x + ent.width - 4;
+    const eTop = ent.y + 4;
+    const eBottom = ent.y + ent.height - 4;
+
+    const overlapLeft = pRight - eLeft;
+    const overlapRight = eRight - pLeft;
+    const overlapTop = pBottom - eTop;
+    const overlapBottom = eBottom - pTop;
+
+    const minOverlapX = Math.min(overlapLeft, overlapRight);
+    const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+    if (minOverlapX < minOverlapY) {
+      if (overlapLeft < overlapRight) {
+        p.x -= overlapLeft;
+      } else {
+        p.x += overlapRight;
+      }
+      p.vx = 0;
+    } else {
+      if (overlapTop < overlapBottom) {
+        p.y -= overlapTop;
+      } else {
+        p.y += overlapBottom;
+      }
+      p.vy = 0;
+    }
+
+    this.clampToRoad(p, false);
   }
 
   handleCrash(ent) {
