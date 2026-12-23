@@ -48,6 +48,7 @@ export class Game {
     this.speed = 340;
     this.roadOffset = 0;
     this.spawnTimer = 0.6;
+    this.fireTimer = 1.0;
     this.hydrantTimer = 2.4;
     this.shakeTime = 0;
     this.invulnTimer = 0;
@@ -187,12 +188,12 @@ export class Game {
       });
     }
 
-    // Check if water stream hits any fire target within its conical range
+    // Check if water stream hits any active fire target within its conical range
     const streamTop = topY - WATER_RANGE;
 
     for (let i = this.entities.length - 1; i >= 0; i--) {
       const ent = this.entities[i];
-      if (ent.kind !== 'fire') continue;
+      if (ent.kind !== 'fire' || ent.state !== 'active') continue;
 
       const entBottom = ent.y + ent.height;
       if (entBottom < streamTop || ent.y > topY) continue;
@@ -203,21 +204,28 @@ export class Game {
 
       const hitX = ent.x + ent.width > cx - halfWidth && ent.x < cx + halfWidth;
       if (hitX) {
-        this.extinguishFire(i, ent);
+        ent.fireHealth = Math.max(0, ent.fireHealth - 360 * dt);
+        if (Math.random() < 0.45) {
+          this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#cbd5e1', 2);
+        }
+        if (ent.fireHealth <= 0) {
+          this.extinguishFire(ent);
+        }
       }
     }
   }
 
-  extinguishFire(index, ent) {
-    this.entities.splice(index, 1);
+  extinguishFire(ent) {
+    ent.state = 'extinguished';
+    ent.fireHealth = 0;
     this.score += 150;
     this.firesExtinguished += 1;
     this.audio.play('extinguish');
 
     const cx = ent.x + ent.width / 2;
     const cy = ent.y + ent.height / 2;
-    this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#38bdf8');
-    this.spawnBurst(cx, cy, '#e2e8f0', 14);
+    this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#4ade80');
+    this.spawnBurst(cx, cy, '#e2e8f0', 16);
   }
 
   updateSpawners(dt) {
@@ -228,10 +236,45 @@ export class Game {
       this.spawnTimer = minInterval + Math.random() * 0.38;
     }
 
+    this.fireTimer -= dt;
+    if (this.fireTimer <= 0) {
+      this.spawnFireEmergency();
+      this.fireTimer = 1.9 + Math.random() * 1.4;
+    }
+
     this.hydrantTimer -= dt;
     if (this.hydrantTimer <= 0) {
       this.spawnHydrant();
       this.hydrantTimer = 3.2 + Math.random() * 2.2;
+    }
+  }
+
+  spawnFireEmergency() {
+    // Spawn fire emergencies across road lanes and city sidewalk/curb edges
+    const fireSpots = [44, 120, 220, 320, 420, 496];
+    const centerX = fireSpots[Math.floor(Math.random() * fireSpots.length)];
+    const width = 54;
+    const height = 54;
+    const x = centerX - width / 2;
+    const y = -height - 20;
+
+    const blocked = this.entities.some(
+      (e) => Math.abs(e.x - x) < 54 && e.y < 90
+    );
+    if (!blocked) {
+      this.entities.push({
+        kind: 'fire',
+        sprite: 'fire_hazard',
+        state: 'active',
+        fireHealth: 100,
+        maxFireHealth: 100,
+        animOffset: Math.random() * 10,
+        x,
+        y,
+        width,
+        height,
+        speedOffset: 0,
+      });
     }
   }
 
@@ -277,6 +320,10 @@ export class Game {
       entity = {
         kind: 'fire',
         sprite: 'fire_hazard',
+        state: 'active',
+        fireHealth: 100,
+        maxFireHealth: 100,
+        animOffset: Math.random() * 10,
         width: 54,
         height: 54,
         speedOffset: 0,
@@ -351,7 +398,7 @@ export class Game {
         if (this.invulnTimer <= 0) {
           this.handleCrash(ent);
         }
-      } else if (this.invulnTimer <= 0) {
+      } else if (ent.kind === 'fire' && ent.state === 'active' && this.invulnTimer <= 0) {
         this.entities.splice(i, 1);
         this.handleCrash(ent);
       }

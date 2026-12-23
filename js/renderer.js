@@ -151,6 +151,11 @@ export class Renderer {
 
   renderObjectsLayer(ctx, entities, time) {
     for (const ent of entities) {
+      if (ent.kind === 'fire') {
+        this.drawFireTarget(ctx, ent, time);
+        continue;
+      }
+
       const sprite = this.sprites[ent.sprite];
       ctx.save();
       ctx.translate(ent.x + ent.width / 2, ent.y + ent.height / 2);
@@ -158,9 +163,6 @@ export class Renderer {
       if (ent.kind === 'hydrant') {
         const pulse = 1 + Math.sin(time * 7) * 0.08;
         ctx.scale(pulse, pulse);
-      } else if (ent.kind === 'fire') {
-        const flicker = 1 + Math.sin(time * 18 + ent.x) * 0.07;
-        ctx.scale(flicker, 1 / flicker);
       }
 
       if (sprite) {
@@ -171,6 +173,77 @@ export class Renderer {
       }
       ctx.restore();
     }
+  }
+
+  drawFireTarget(ctx, ent, time) {
+    const cx = ent.x + ent.width / 2;
+    const cy = ent.y + ent.height / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (ent.state === 'extinguished') {
+      // Charred extinguished spot + green SAFE indicator
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 20, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(-24, -22, 48, 16);
+      ctx.strokeStyle = '#bbf7d0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-24, -22, 48, 16);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✓ SAFE', 0, -10.5);
+      ctx.restore();
+      return;
+    }
+
+    // Active fire emergency target: pulsing ring + animated flame + indicator
+    const pulse = 0.85 + Math.sin(time * 10 + ent.animOffset) * 0.15;
+    ctx.strokeStyle = 'rgba(249, 115, 22, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 2, 26 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const healthRatio = Math.max(0.35, ent.fireHealth / ent.maxFireHealth);
+    const flickerX = (1 + Math.sin(time * 18 + ent.animOffset) * 0.08) * healthRatio;
+    const flickerY = (1 + Math.cos(time * 16 + ent.animOffset) * 0.08) * healthRatio;
+
+    ctx.save();
+    ctx.scale(flickerX, flickerY);
+    const sprite = this.sprites[ent.sprite];
+    if (sprite) {
+      ctx.drawImage(sprite, -ent.width / 2, -ent.height / 2, ent.width, ent.height);
+    } else {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Emergency badge or extinguish progress bar above target
+    if (ent.fireHealth < ent.maxFireHealth) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(-20, -34, 40, 6);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-19, -33, 38 * (ent.fireHealth / ent.maxFireHealth), 4);
+    } else {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-18, -36, 36, 13);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 9px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FIRE!', 0, -26.5);
+    }
+
+    ctx.restore();
   }
 
   renderEffectsLayer(ctx, state) {
