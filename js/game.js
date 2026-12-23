@@ -343,10 +343,11 @@ export class Game {
     this.entities = [];
     this.particles = [];
     this.popups = [];
-    this.spawnTimer = 0.7;
-    this.fireTimer = 1.2;
-    this.switchTimer = 2.2;
+    this.spawnTimer = 0.9;
+    this.fireTimer = 1.4;
+    this.switchTimer = 5.5;
     this.status = 'playing';
+    this.seedLevel2Stage();
     this.audio.startSiren();
     this.callbacks.onStateChange(this.status);
     this.addPopup(
@@ -354,6 +355,67 @@ export class Game {
       this.player.y - 20,
       `LEVEL ${this.level} START!`,
       '#facc15'
+    );
+  }
+
+  seedLevel2Stage() {
+    // Immediate Level 2 tactical setup: switch-controlled gate, fire target, and hydrant
+    const switchId = this.nextSwitchId++;
+    this.entities.push(
+      {
+        kind: 'switch',
+        switchId,
+        mode: 'barrier',
+        activated: false,
+        x: 120 - 22,
+        y: 120,
+        width: 44,
+        height: 44,
+        speedOffset: 0,
+      },
+      {
+        kind: 'gate_barrier',
+        switchId,
+        mode: 'barrier',
+        isOpen: false,
+        x: 86,
+        y: -10,
+        width: 178,
+        height: 30,
+        speedOffset: 0,
+      },
+      {
+        kind: 'traffic_signal',
+        switchId,
+        signalState: 'red',
+        x: 266,
+        y: -22,
+        width: 24,
+        height: 44,
+        speedOffset: 0,
+      },
+      {
+        kind: 'fire',
+        sprite: 'fire_hazard',
+        state: 'active',
+        fireHealth: 100,
+        maxFireHealth: 100,
+        animOffset: 1.2,
+        x: 220 - 27,
+        y: -95,
+        width: 54,
+        height: 54,
+        speedOffset: 0,
+      },
+      {
+        kind: 'hydrant',
+        sprite: 'hydrant',
+        x: 420 - 21,
+        y: 40,
+        width: 42,
+        height: 42,
+        speedOffset: 0,
+      }
     );
   }
 
@@ -490,7 +552,7 @@ export class Game {
     const y = -height - 20;
 
     const blocked = this.entities.some(
-      (e) => Math.abs(e.x - x) < 54 && e.y < 90
+      (e) => e.y < 90 && x < e.x + e.width && x + width > e.x
     );
     if (!blocked) {
       this.entities.push({
@@ -583,7 +645,7 @@ export class Game {
     const y = -height - 20;
 
     const blocked = this.entities.some(
-      (e) => Math.abs(e.x - x) < 52 && e.y < 60
+      (e) => e.y < 60 && x < e.x + e.width && x + width > e.x
     );
     if (!blocked) {
       this.entities.push({
