@@ -909,6 +909,9 @@ export class Game {
   }
 
   updateParticles(dt) {
+    if (this.particles.length > 120) {
+      this.particles.splice(0, this.particles.length - 120);
+    }
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.x += pt.vx * dt;

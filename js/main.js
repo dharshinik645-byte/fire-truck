@@ -144,6 +144,12 @@ window.addEventListener('blur', () => {
   game.input.spray = false;
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.status === 'playing') {
+    game.togglePause();
+  }
+});
+
 function bindHoldButton(el, key) {
   const down = (e) => {
     e.preventDefault();

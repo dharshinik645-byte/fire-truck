@@ -548,15 +548,16 @@ export class Renderer {
   }
 
   drawParticles(ctx, particles) {
+    if (particles.length === 0) return;
+    ctx.save();
     for (const pt of particles) {
-      ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
+    ctx.restore();
   }
 
   drawPopups(ctx, popups) {
