@@ -1,3 +1,5 @@
+export const MAX_WATER_CAPACITY = 100;
+export const WATER_DRAIN_RATE = 26;
 export const WATER_RANGE = 230;
 export const WATER_NEAR_HALF_WIDTH = 6;
 export const WATER_FAR_HALF_WIDTH = 26;
@@ -43,7 +45,8 @@ export class Game {
     this.score = 0;
     this.firesExtinguished = 0;
     this.lives = 3;
-    this.water = 100;
+    this.maxWater = MAX_WATER_CAPACITY;
+    this.water = this.maxWater;
     this.baseSpeed = 340;
     this.speed = 340;
     this.roadOffset = 0;
@@ -53,6 +56,7 @@ export class Game {
     this.shakeTime = 0;
     this.invulnTimer = 0;
     this.curbSparkTimer = 0;
+    this.emptyWaterNoticeTimer = 0;
     this.isSpraying = false;
 
     this.player = {
@@ -97,6 +101,9 @@ export class Game {
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
     if (this.curbSparkTimer > 0) this.curbSparkTimer = Math.max(0, this.curbSparkTimer - safeDt);
+    if (this.emptyWaterNoticeTimer > 0) {
+      this.emptyWaterNoticeTimer = Math.max(0, this.emptyWaterNoticeTimer - safeDt);
+    }
 
     // Difficulty ramps smoothly over time, clamped within road speed limits
     this.baseSpeed = Math.min(680, 340 + this.time * 6.5);
@@ -166,10 +173,19 @@ export class Game {
   }
 
   updateWaterCannon(dt) {
+    if (this.input.spray && this.water <= 0) {
+      this.isSpraying = false;
+      if (this.emptyWaterNoticeTimer <= 0) {
+        this.addPopup(this.player.x + this.player.width / 2, this.player.y - 10, 'OUT OF WATER!', '#f97316');
+        this.emptyWaterNoticeTimer = 1.2;
+      }
+      return;
+    }
+
     this.isSpraying = this.input.spray && this.water > 0;
     if (!this.isSpraying) return;
 
-    this.water = Math.max(0, this.water - 26 * dt);
+    this.water = Math.max(0, this.water - WATER_DRAIN_RATE * dt);
     this.audio.play('spray');
 
     const cx = this.player.x + this.player.width / 2;
@@ -388,7 +404,7 @@ export class Game {
 
       if (ent.kind === 'hydrant') {
         this.entities.splice(i, 1);
-        this.water = Math.min(100, this.water + 30);
+        this.water = Math.min(this.maxWater, this.water + 30);
         this.score += 50;
         this.audio.play('pickup');
         this.addPopup(ent.x + ent.width / 2, ent.y, '+30 WATER', '#38bdf8');

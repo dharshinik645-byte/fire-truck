@@ -405,15 +405,25 @@ export class Renderer {
     ctx.font = '900 18px "Segoe UI", sans-serif';
     ctx.fillText(`${mph} MPH`, 142, 51);
 
-    // Water tank bar
+    // Water tank bar & remaining capacity readout
+    const maxWater = state.maxWater || 100;
+    const waterRatio = Math.max(0, Math.min(1, state.water / maxWater));
+    const waterPct = Math.ceil(waterRatio * 100);
+
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 11px "Segoe UI", sans-serif';
-    ctx.fillText('WATER TANK', 252, 28);
+    ctx.fillText('WATER', 252, 28);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = state.water <= 0 ? '#ef4444' : state.water <= 25 ? '#f97316' : '#38bdf8';
+    ctx.fillText(state.water <= 0 ? 'EMPTY' : `${waterPct}%`, 388, 28);
+    ctx.textAlign = 'left';
+
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(252, 36, 136, 16);
     ctx.fillStyle = state.water > 25 ? '#38bdf8' : '#f97316';
-    ctx.fillRect(254, 38, Math.max(0, (132 * state.water) / 100), 12);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.fillRect(254, 38, Math.max(0, 132 * waterRatio), 12);
+    ctx.strokeStyle = state.water <= 0 ? 'rgba(239, 68, 68, 0.7)' : 'rgba(148, 163, 184, 0.35)';
     ctx.strokeRect(252, 36, 136, 16);
 
     // Lives
