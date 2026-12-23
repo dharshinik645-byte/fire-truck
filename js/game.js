@@ -46,7 +46,9 @@ export class Game {
     this.status = 'start';
     this.time = 0;
     this.score = 0;
+    this.levelStartScore = 0;
     this.firesExtinguished = 0;
+    this.levelStartFires = 0;
     this.level = 1;
     this.levelFires = 0;
     this.levelTargetFires = 3;
@@ -97,6 +99,38 @@ export class Game {
     this.reset();
     this.status = 'playing';
     this.seedStarterStage();
+    this.audio.startSiren();
+    this.callbacks.onStateChange(this.status);
+  }
+
+  restartCurrentLevel() {
+    const targetLevel = this.level;
+    const savedScore = targetLevel > 1 ? this.levelStartScore : 0;
+    const savedFires = targetLevel > 1 ? this.levelStartFires : 0;
+
+    this.reset();
+
+    this.level = targetLevel;
+    this.score = savedScore;
+    this.levelStartScore = savedScore;
+    this.firesExtinguished = savedFires;
+    this.levelStartFires = savedFires;
+    this.levelFires = 0;
+    this.levelTargetFires = 2 + targetLevel;
+    this.timeRemaining = LEVEL_BASE_TIME + (targetLevel - 1) * 5;
+    this.maxWater = targetLevel >= 2 ? LEVEL_2_WATER_CAPACITY : MAX_WATER_CAPACITY;
+    this.water = this.maxWater;
+    this.baseSpeed = targetLevel === 1 ? 300 : 390;
+    this.speed = this.baseSpeed;
+    this.input = { left: false, right: false, up: false, down: false, spray: false };
+
+    this.status = 'playing';
+    if (targetLevel === 1) {
+      this.seedStarterStage();
+    } else {
+      this.seedLevel2Stage();
+    }
+
     this.audio.startSiren();
     this.callbacks.onStateChange(this.status);
   }
@@ -372,6 +406,8 @@ export class Game {
 
   continueToNextLevel() {
     this.level += 1;
+    this.levelStartScore = Math.floor(this.score);
+    this.levelStartFires = this.firesExtinguished;
     this.levelFires = 0;
     this.levelTargetFires = 2 + this.level;
     this.timeRemaining = LEVEL_BASE_TIME + (this.level - 1) * 5;

@@ -63,6 +63,11 @@ function handleStart() {
   game.start();
 }
 
+function handleRestartLevel() {
+  audio.unlock();
+  game.restartCurrentLevel();
+}
+
 function handleMuteToggle() {
   const muted = audio.toggleMute();
   btnSiren.textContent = muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
@@ -72,9 +77,9 @@ function handleMuteToggle() {
 }
 
 btnStart.addEventListener('click', handleStart);
-btnRestart.addEventListener('click', handleStart);
-btnPlayAgainWin.addEventListener('click', handleStart);
-btnRestartPause.addEventListener('click', handleStart);
+btnRestart.addEventListener('click', handleRestartLevel);
+btnPlayAgainWin.addEventListener('click', handleRestartLevel);
+btnRestartPause.addEventListener('click', handleRestartLevel);
 btnNextLevel.addEventListener('click', () => {
   audio.unlock();
   game.continueToNextLevel();
@@ -185,18 +190,25 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 
 let lastTime = performance.now();
+let rafId = null;
+
 function gameLoop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
   game.update(dt);
   renderer.render(game);
-  requestAnimationFrame(gameLoop);
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+function startLoop() {
+  if (rafId !== null) return;
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(gameLoop);
 }
 
 renderer.loadAssets().then(() => {
   resizeCanvas();
   sceneManager.setScene('start');
-  lastTime = performance.now();
-  requestAnimationFrame(gameLoop);
+  startLoop();
 });
