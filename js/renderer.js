@@ -395,13 +395,16 @@ export class Renderer {
     ctx.lineWidth = 1;
     ctx.strokeRect(10, 10, width - 20, 62);
 
-    // Score
+    // Score & Objective Progress
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 11px "Segoe UI", sans-serif';
     ctx.fillText('SCORE', 24, 28);
     ctx.fillStyle = '#f8fafc';
     ctx.font = '900 20px "Segoe UI", sans-serif';
-    ctx.fillText(Math.floor(state.score).toString(), 24, 52);
+    ctx.fillText(Math.floor(state.score).toString(), 24, 51);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText(`GOAL ${state.firesExtinguished}/${state.nextObjectiveFires}`, 24, 65);
 
     // Speed
     const mph = Math.round(state.speed * 0.16);

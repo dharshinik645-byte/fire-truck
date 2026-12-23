@@ -44,6 +44,8 @@ export class Game {
     this.time = 0;
     this.score = 0;
     this.firesExtinguished = 0;
+    this.objectivesCompleted = 0;
+    this.nextObjectiveFires = 3;
     this.lives = 3;
     this.maxWater = MAX_WATER_CAPACITY;
     this.water = this.maxWater;
@@ -234,6 +236,8 @@ export class Game {
   }
 
   extinguishFire(ent) {
+    if (ent.state === 'extinguished') return;
+
     ent.state = 'extinguished';
     ent.fireHealth = 0;
     this.score += 150;
@@ -244,6 +248,21 @@ export class Game {
     const cy = ent.y + ent.height / 2;
     this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#4ade80');
     this.spawnBurst(cx, cy, '#e2e8f0', 16);
+
+    // Check objective completion
+    if (this.firesExtinguished >= this.nextObjectiveFires) {
+      this.objectivesCompleted += 1;
+      const bonus = 300 + (this.objectivesCompleted - 1) * 200;
+      this.score += bonus;
+      this.nextObjectiveFires += 3 + this.objectivesCompleted;
+      this.audio.play('pickup');
+      this.addPopup(
+        this.player.x + this.player.width / 2,
+        this.player.y - 24,
+        `OBJECTIVE COMPLETE! +${bonus}`,
+        '#facc15'
+      );
+    }
   }
 
   updateSpawners(dt) {
