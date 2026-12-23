@@ -64,10 +64,22 @@ btnPause.addEventListener('click', () => game.togglePause());
 btnSiren.addEventListener('click', handleMuteToggle);
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') game.input.left = true;
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') game.input.right = true;
-  if (e.code === 'ArrowUp' || e.code === 'KeyW') game.input.up = true;
-  if (e.code === 'ArrowDown' || e.code === 'KeyS') game.input.down = true;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    e.preventDefault();
+    game.input.left = true;
+  }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+    e.preventDefault();
+    game.input.right = true;
+  }
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+    e.preventDefault();
+    game.input.up = true;
+  }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+    e.preventDefault();
+    game.input.down = true;
+  }
   if (e.code === 'Space') {
     e.preventDefault();
     game.input.spray = true;
@@ -87,6 +99,14 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'ArrowUp' || e.code === 'KeyW') game.input.up = false;
   if (e.code === 'ArrowDown' || e.code === 'KeyS') game.input.down = false;
   if (e.code === 'Space') game.input.spray = false;
+});
+
+window.addEventListener('blur', () => {
+  game.input.left = false;
+  game.input.right = false;
+  game.input.up = false;
+  game.input.down = false;
+  game.input.spray = false;
 });
 
 function bindHoldButton(el, key) {

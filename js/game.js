@@ -1,7 +1,13 @@
 const LANES = [120, 220, 320, 420];
 const ROAD_LEFT = 78;
 const ROAD_RIGHT = 462;
+const ROAD_TOP = 92;
+const ROAD_BOTTOM = 784;
 const LOGICAL_HEIGHT = 800;
+const MAX_VX = 340;
+const MAX_VY = 260;
+const MIN_ROAD_SPEED = 220;
+const MAX_ROAD_SPEED = 760;
 const BEST_SCORE_KEY = 'fire_truck_run_best_v1';
 
 export class Game {
@@ -44,6 +50,7 @@ export class Game {
       width: 56,
       height: 100,
       vx: 0,
+      vy: 0,
       tilt: 0,
     };
 
@@ -79,11 +86,12 @@ export class Game {
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
 
-    // Difficulty ramps smoothly over time
+    // Difficulty ramps smoothly over time, clamped within road speed limits
     this.baseSpeed = Math.min(680, 340 + this.time * 6.5);
     let targetSpeed = this.baseSpeed;
-    if (this.input.up) targetSpeed += 130;
+    if (this.input.up) targetSpeed += 120;
     if (this.input.down) targetSpeed -= 110;
+    targetSpeed = Math.max(MIN_ROAD_SPEED, Math.min(MAX_ROAD_SPEED, targetSpeed));
     this.speed += (targetSpeed - this.speed) * Math.min(1, safeDt * 8);
 
     this.roadOffset += this.speed * safeDt;
@@ -99,13 +107,20 @@ export class Game {
 
   updatePlayer(dt) {
     const p = this.player;
-    const steerDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
-    const maxVx = 340;
-    const targetVx = steerDir * maxVx;
+    const moveX = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    const moveY = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
 
-    p.vx += (targetVx - p.vx) * Math.min(1, dt * 14);
+    const targetVx = moveX * MAX_VX;
+    const targetVy = moveY * MAX_VY;
+
+    const smoothing = Math.min(1, dt * 14);
+    p.vx += (targetVx - p.vx) * smoothing;
+    p.vy += (targetVy - p.vy) * smoothing;
+
     p.x += p.vx * dt;
+    p.y += p.vy * dt;
 
+    // Horizontal road boundary restrictions
     if (p.x < ROAD_LEFT) {
       p.x = ROAD_LEFT;
       p.vx = 0;
@@ -114,7 +129,16 @@ export class Game {
       p.vx = 0;
     }
 
-    p.tilt = (p.vx / maxVx) * 0.12;
+    // Vertical playable-area boundary restrictions (below HUD, above bottom edge)
+    if (p.y < ROAD_TOP) {
+      p.y = ROAD_TOP;
+      p.vy = 0;
+    } else if (p.y + p.height > ROAD_BOTTOM) {
+      p.y = ROAD_BOTTOM - p.height;
+      p.vy = 0;
+    }
+
+    p.tilt = (p.vx / MAX_VX) * 0.12;
   }
 
   updateWaterCannon(dt) {
