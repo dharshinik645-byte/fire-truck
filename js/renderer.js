@@ -389,31 +389,40 @@ export class Renderer {
     ctx.save();
 
     // Top HUD bar background
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-    ctx.fillRect(10, 10, width - 20, 62);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fillRect(10, 10, width - 20, 66);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(10, 10, width - 20, 62);
+    ctx.strokeRect(10, 10, width - 20, 66);
 
-    // Score & Objective Progress
+    // Score & Level Objective Progress
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 11px "Segoe UI", sans-serif';
-    ctx.fillText('SCORE', 24, 28);
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText('SCORE', 22, 27);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '900 20px "Segoe UI", sans-serif';
-    ctx.fillText(Math.floor(state.score).toString(), 24, 51);
+    ctx.font = '900 19px "Segoe UI", sans-serif';
+    ctx.fillText(Math.floor(state.score).toString(), 22, 49);
     ctx.fillStyle = '#4ade80';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText(`GOAL ${state.firesExtinguished}/${state.nextObjectiveFires}`, 24, 65);
+    ctx.fillText(`LVL ${state.level} (${state.levelFires}/${state.levelTargetFires})`, 22, 65);
+
+    // Countdown Timer
+    const secs = Math.ceil(state.timeRemaining);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText('TIME', 124, 27);
+    ctx.fillStyle = secs <= 8 ? '#ef4444' : secs <= 15 ? '#f59e0b' : '#f8fafc';
+    ctx.font = '900 19px "Segoe UI", sans-serif';
+    ctx.fillText(`${secs}s`, 124, 49);
 
     // Speed
     const mph = Math.round(state.speed * 0.16);
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 11px "Segoe UI", sans-serif';
-    ctx.fillText('SPEED', 142, 28);
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText('SPEED', 194, 27);
     ctx.fillStyle = '#fbbf24';
-    ctx.font = '900 18px "Segoe UI", sans-serif';
-    ctx.fillText(`${mph} MPH`, 142, 51);
+    ctx.font = '900 17px "Segoe UI", sans-serif';
+    ctx.fillText(`${mph} MPH`, 194, 49);
 
     // Water tank bar & remaining capacity readout
     const maxWater = state.maxWater || 100;
@@ -421,29 +430,29 @@ export class Renderer {
     const waterPct = Math.ceil(waterRatio * 100);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 11px "Segoe UI", sans-serif';
-    ctx.fillText('WATER', 252, 28);
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText('WATER', 288, 27);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = state.water <= 0 ? '#ef4444' : state.water <= 25 ? '#f97316' : '#38bdf8';
-    ctx.fillText(state.water <= 0 ? 'EMPTY' : `${waterPct}%`, 388, 28);
+    ctx.fillText(state.water <= 0 ? 'EMPTY' : `${waterPct}%`, 400, 27);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(252, 36, 136, 16);
+    ctx.fillRect(288, 35, 112, 16);
     ctx.fillStyle = state.water > 25 ? '#38bdf8' : '#f97316';
-    ctx.fillRect(254, 38, Math.max(0, 132 * waterRatio), 12);
+    ctx.fillRect(290, 37, Math.max(0, 108 * waterRatio), 12);
     ctx.strokeStyle = state.water <= 0 ? 'rgba(239, 68, 68, 0.7)' : 'rgba(148, 163, 184, 0.35)';
-    ctx.strokeRect(252, 36, 136, 16);
+    ctx.strokeRect(288, 35, 112, 16);
 
     // Lives
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 11px "Segoe UI", sans-serif';
-    ctx.fillText('HULL', 416, 28);
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText('HULL', 422, 27);
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = i < state.lives ? '#ef4444' : '#334155';
       ctx.beginPath();
-      ctx.arc(426 + i * 26, 44, 8, 0, Math.PI * 2);
+      ctx.arc(432 + i * 26, 44, 8, 0, Math.PI * 2);
       ctx.fill();
     }
 

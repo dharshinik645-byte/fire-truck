@@ -25,6 +25,10 @@ export class SceneManager {
     }
 
     if (sceneName === 'gameover' && stats) {
+      const badge = document.getElementById('gameOverBadge');
+      if (badge && stats.reason) {
+        badge.textContent = stats.reason;
+      }
       this.finalScore.textContent = stats.score;
       this.finalFires.textContent = stats.fires;
       this.finalBest.textContent = stats.best;

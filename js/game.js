@@ -1,5 +1,6 @@
 export const MAX_WATER_CAPACITY = 100;
 export const WATER_DRAIN_RATE = 26;
+export const LEVEL_BASE_TIME = 45;
 export const WATER_RANGE = 230;
 export const WATER_NEAR_HALF_WIDTH = 6;
 export const WATER_FAR_HALF_WIDTH = 26;
@@ -44,8 +45,11 @@ export class Game {
     this.time = 0;
     this.score = 0;
     this.firesExtinguished = 0;
-    this.objectivesCompleted = 0;
-    this.nextObjectiveFires = 3;
+    this.level = 1;
+    this.levelFires = 0;
+    this.levelTargetFires = 3;
+    this.timeRemaining = LEVEL_BASE_TIME;
+    this.loseReason = 'HULL DESTROYED';
     this.lives = 3;
     this.maxWater = MAX_WATER_CAPACITY;
     this.water = this.maxWater;
@@ -101,6 +105,13 @@ export class Game {
     if (this.status !== 'playing') return;
 
     this.time += safeDt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - safeDt);
+    if (this.timeRemaining <= 0 && this.levelFires < this.levelTargetFires) {
+      this.loseReason = "TIME'S UP!";
+      this.endGame();
+      return;
+    }
+
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
     if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - safeDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
@@ -242,6 +253,7 @@ export class Game {
     ent.fireHealth = 0;
     this.score += 150;
     this.firesExtinguished += 1;
+    this.levelFires += 1;
     this.audio.play('extinguish');
 
     const cx = ent.x + ent.width / 2;
@@ -249,17 +261,19 @@ export class Game {
     this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#4ade80');
     this.spawnBurst(cx, cy, '#e2e8f0', 16);
 
-    // Check objective completion
-    if (this.firesExtinguished >= this.nextObjectiveFires) {
-      this.objectivesCompleted += 1;
-      const bonus = 300 + (this.objectivesCompleted - 1) * 200;
+    // Check level objective completion and advance level with fresh timer
+    if (this.levelFires >= this.levelTargetFires) {
+      const bonus = 300 + (this.level - 1) * 200;
       this.score += bonus;
-      this.nextObjectiveFires += 3 + this.objectivesCompleted;
+      this.level += 1;
+      this.levelFires = 0;
+      this.levelTargetFires = 2 + this.level;
+      this.timeRemaining = LEVEL_BASE_TIME + (this.level - 1) * 5;
       this.audio.play('pickup');
       this.addPopup(
         this.player.x + this.player.width / 2,
         this.player.y - 24,
-        `OBJECTIVE COMPLETE! +${bonus}`,
+        `LEVEL ${this.level}! +${bonus}`,
         '#facc15'
       );
     }
@@ -508,6 +522,7 @@ export class Game {
     this.spawnBurst(cx, cy, '#fef08a', 8);
 
     if (this.lives <= 0) {
+      this.loseReason = 'HULL DESTROYED';
       this.endGame();
     } else {
       this.audio.play('crash');
@@ -531,6 +546,7 @@ export class Game {
       score: finalScore,
       fires: this.firesExtinguished,
       best: this.bestScore,
+      reason: this.loseReason,
     });
   }
 
