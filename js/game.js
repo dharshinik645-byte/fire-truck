@@ -67,6 +67,8 @@ export class Game {
     this.spawnTimer = 0.6;
     this.fireTimer = 1.0;
     this.hydrantTimer = 2.4;
+    this.switchTimer = 3.5;
+    this.nextSwitchId = 1;
     this.shakeTime = 0;
     this.damageFlash = 0;
     this.invulnTimer = 0;
@@ -340,6 +342,7 @@ export class Game {
     this.popups = [];
     this.spawnTimer = 0.7;
     this.fireTimer = 1.2;
+    this.switchTimer = 2.2;
     this.status = 'playing';
     this.audio.startSiren();
     this.callbacks.onStateChange(this.status);
@@ -373,6 +376,104 @@ export class Game {
     if (this.hydrantTimer <= 0) {
       this.spawnHydrant();
       this.hydrantTimer = 3.2 + Math.random() * 2.2;
+    }
+
+    if (this.level >= 2) {
+      this.switchTimer -= dt;
+      if (this.switchTimer <= 0) {
+        this.spawnSwitchSet();
+        this.switchTimer = 5.2 + Math.random() * 2.4;
+      }
+    }
+  }
+
+  spawnSwitchSet() {
+    const switchId = this.nextSwitchId++;
+    const mode = Math.random() < 0.5 ? 'barrier' : 'signal';
+
+    // Place the interactive switch ahead of a gated barrier/signal so the player can trigger it
+    const switchLane = Math.random() < 0.5 ? 120 : 420;
+    const gateY = -170;
+    const switchY = -40;
+
+    this.entities.push({
+      kind: 'switch',
+      switchId,
+      mode,
+      activated: false,
+      x: switchLane - 22,
+      y: switchY,
+      width: 44,
+      height: 44,
+      speedOffset: 0,
+    });
+
+    // Place a 2-lane gated road barrier controlled by this switch
+    const blockLeftSide = switchLane === 120;
+    const gateX = blockLeftSide ? 86 : 276;
+    this.entities.push({
+      kind: 'gate_barrier',
+      switchId,
+      mode,
+      isOpen: false,
+      x: gateX,
+      y: gateY,
+      width: 178,
+      height: 30,
+      speedOffset: 0,
+    });
+
+    // Place a traffic signal post beside the gate
+    const signalX = blockLeftSide ? 266 : 244;
+    this.entities.push({
+      kind: 'traffic_signal',
+      switchId,
+      signalState: 'red',
+      x: signalX,
+      y: gateY - 12,
+      width: 24,
+      height: 44,
+      speedOffset: 0,
+    });
+  }
+
+  activateNearestSwitch() {
+    if (this.status !== 'playing' || this.level < 2) return;
+
+    const px = this.player.x + this.player.width / 2;
+    const py = this.player.y + this.player.height / 2;
+    const maxRange = 220;
+
+    let bestSwitch = null;
+    let bestDist = Infinity;
+
+    for (const ent of this.entities) {
+      if (ent.kind !== 'switch' || ent.activated) continue;
+      const ex = ent.x + ent.width / 2;
+      const ey = ent.y + ent.height / 2;
+      const dist = Math.hypot(ex - px, ey - py);
+      if (dist <= maxRange && dist < bestDist) {
+        bestDist = dist;
+        bestSwitch = ent;
+      }
+    }
+
+    if (!bestSwitch) return;
+
+    bestSwitch.activated = true;
+    this.score += 75;
+    this.audio.play('pickup');
+    this.addPopup(bestSwitch.x + bestSwitch.width / 2, bestSwitch.y, 'SWITCH ON! ROUTE OPEN', '#4ade80');
+    this.spawnBurst(bestSwitch.x + bestSwitch.width / 2, bestSwitch.y + bestSwitch.height / 2, '#facc15', 12);
+
+    // Update linked environmental elements (barriers & traffic signals)
+    for (const ent of this.entities) {
+      if (ent.switchId !== bestSwitch.switchId) continue;
+      if (ent.kind === 'gate_barrier') {
+        ent.isOpen = true;
+      } else if (ent.kind === 'traffic_signal') {
+        ent.signalState = 'green';
+      }
     }
   }
 
@@ -529,7 +630,7 @@ export class Game {
         this.audio.play('pickup');
         this.addPopup(ent.x + ent.width / 2, ent.y, '+30 WATER', '#38bdf8');
         this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#38bdf8', 10);
-      } else if (ent.kind === 'obstacle') {
+      } else if (ent.kind === 'obstacle' || (ent.kind === 'gate_barrier' && !ent.isOpen)) {
         this.resolveSolidCollision(p, ent, pad);
         if (this.invulnTimer <= 0) {
           this.handleCrash(ent);

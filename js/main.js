@@ -96,6 +96,12 @@ window.addEventListener('keydown', (e) => {
     game.input.spray = true;
     if (game.status === 'start') handleStart();
   }
+  if (e.code === 'KeyE') {
+    e.preventDefault();
+    if (!e.repeat) {
+      game.activateNearestSwitch();
+    }
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     game.togglePause();
   }

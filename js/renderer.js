@@ -55,8 +55,8 @@ export class Renderer {
     this.renderBackgroundLayer(ctx, width, height);
     // 2. Environment layer (road, intersections, sidewalks, city blocks, trees)
     this.renderEnvironmentLayer(ctx, width, height, state.roadOffset, state.level);
-    // 3. Objects layer (obstacles, fire targets, water hydrants)
-    this.renderObjectsLayer(ctx, state.entities, state.time);
+    // 3. Objects layer (obstacles, fire targets, water hydrants, Level 2 switches)
+    this.renderObjectsLayer(ctx, state.entities, state.time, state.player);
     // 4. Player layer (fire truck, headlights, siren)
     this.renderPlayerLayer(ctx, state);
     // 5. Effects layer (water cannon, particles, score popups)
@@ -181,10 +181,22 @@ export class Renderer {
     ctx.fill();
   }
 
-  renderObjectsLayer(ctx, entities, time) {
+  renderObjectsLayer(ctx, entities, time, player) {
     for (const ent of entities) {
       if (ent.kind === 'fire') {
         this.drawFireTarget(ctx, ent, time);
+        continue;
+      }
+      if (ent.kind === 'switch') {
+        this.drawSwitch(ctx, ent, time, player);
+        continue;
+      }
+      if (ent.kind === 'gate_barrier') {
+        this.drawGateBarrier(ctx, ent);
+        continue;
+      }
+      if (ent.kind === 'traffic_signal') {
+        this.drawTrafficSignal(ctx, ent);
         continue;
       }
 
@@ -274,6 +286,111 @@ export class Renderer {
       ctx.textAlign = 'center';
       ctx.fillText('FIRE!', 0, -26.5);
     }
+
+    ctx.restore();
+  }
+
+  drawSwitch(ctx, ent, time, player) {
+    const cx = ent.x + ent.width / 2;
+    const cy = ent.y + ent.height / 2;
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    const inRange = !ent.activated && Math.hypot(cx - px, cy - py) <= 220;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Switch pad
+    ctx.fillStyle = ent.activated ? '#166534' : '#854d0e';
+    ctx.beginPath();
+    ctx.roundRect(-18, -18, 36, 36, 8);
+    ctx.fill();
+    ctx.strokeStyle = ent.activated ? '#4ade80' : '#facc15';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Inner button
+    ctx.fillStyle = ent.activated ? '#4ade80' : (Math.floor(time * 6) % 2 === 0 ? '#facc15' : '#f59e0b');
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Prompt badge
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(-26, -34, 52, 14);
+    ctx.fillStyle = ent.activated ? '#4ade80' : inRange ? '#facc15' : '#cbd5e1';
+    ctx.font = 'bold 9px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ent.activated ? '✓ OPEN' : 'PRESS [E]', 0, -24);
+
+    ctx.restore();
+  }
+
+  drawGateBarrier(ctx, ent) {
+    ctx.save();
+    const { x, y, width, height, isOpen } = ent;
+
+    if (isOpen) {
+      // Retracted open gate pillars on left & right so route is clear
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x, y, 16, height);
+      ctx.fillRect(x + width - 16, y, 16, height);
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(x + 8, y + height / 2, 5, 0, Math.PI * 2);
+      ctx.arc(x + width - 8, y + height / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Closed solid barrier arm across lanes
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.fillRect(x, y + 4, width, height);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x, y, width, height);
+      ctx.fillStyle = '#dc2626';
+      for (let sx = x + 6; sx < x + width - 14; sx += 28) {
+        ctx.fillRect(sx, y, 14, height);
+      }
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, width, height);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(x + width / 2 - 28, y + 7, 56, 16);
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = 'bold 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCKED', x + width / 2, y + 18.5);
+    }
+
+    ctx.restore();
+  }
+
+  drawTrafficSignal(ctx, ent) {
+    ctx.save();
+    ctx.translate(ent.x + ent.width / 2, ent.y + ent.height / 2);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(-10, -20, 20, 40, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const isGreen = ent.signalState === 'green';
+    // Red light
+    ctx.fillStyle = isGreen ? '#450a0a' : '#ef4444';
+    ctx.beginPath();
+    ctx.arc(0, -8, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Green light
+    ctx.fillStyle = isGreen ? '#22c55e' : '#052e16';
+    ctx.beginPath();
+    ctx.arc(0, 8, 5.5, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
