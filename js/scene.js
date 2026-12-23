@@ -38,6 +38,15 @@ export class SceneManager {
       if (btnNextLevel) btnNextLevel.textContent = `CONTINUE TO LEVEL ${stats.nextLevel}`;
     }
 
+    if (sceneName === 'victory' && stats) {
+      const winScore = document.getElementById('winScore');
+      const winFires = document.getElementById('winFires');
+      const winBest = document.getElementById('winBest');
+      if (winScore) winScore.textContent = stats.score;
+      if (winFires) winFires.textContent = stats.fires;
+      if (winBest) winBest.textContent = stats.best;
+    }
+
     if (sceneName === 'gameover' && stats) {
       const badge = document.getElementById('gameOverBadge');
       if (badge && stats.reason) {

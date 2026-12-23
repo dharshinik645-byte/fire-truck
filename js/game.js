@@ -2,6 +2,7 @@ export const MAX_WATER_CAPACITY = 100;
 export const LEVEL_2_WATER_CAPACITY = 60;
 export const WATER_DRAIN_RATE = 26;
 export const LEVEL_BASE_TIME = 45;
+export const TOTAL_LEVELS = 2;
 export const WATER_RANGE = 230;
 export const WATER_NEAR_HALF_WIDTH = 6;
 export const WATER_FAR_HALF_WIDTH = 26;
@@ -148,6 +149,16 @@ export class Game {
       this.loseReason = "TIME'S UP!";
       this.endGame();
       return;
+    }
+
+    // Lose if water is exhausted and no hydrant can be reached before time expires
+    if (this.water <= 0 && this.levelFires < this.levelTargetFires) {
+      const hydrantOnRoad = this.entities.some((e) => e.kind === 'hydrant');
+      if (!hydrantOnRoad && this.hydrantTimer >= this.timeRemaining) {
+        this.loseReason = 'OUT OF RESOURCES!';
+        this.endGame();
+        return;
+      }
     }
 
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
@@ -315,13 +326,19 @@ export class Game {
     this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#4ade80');
     this.spawnBurst(cx, cy, '#e2e8f0', 16);
 
-    // Check level objective completion and show Level Complete screen
+    // Check level objective completion: Victory on final level, else Level Complete screen
     if (this.levelFires >= this.levelTargetFires) {
       const bonus = 300 + (this.level - 1) * 200;
       this.score += bonus;
-      this.status = 'levelcomplete';
       this.audio.stopSiren();
       this.audio.play('pickup');
+
+      if (this.level >= TOTAL_LEVELS) {
+        this.winGame();
+        return;
+      }
+
+      this.status = 'levelcomplete';
       this.callbacks.onLevelComplete({
         level: this.level,
         nextLevel: this.level + 1,
@@ -330,6 +347,20 @@ export class Game {
         timeLeft: Math.ceil(this.timeRemaining),
       });
     }
+  }
+
+  winGame() {
+    this.status = 'victory';
+    const finalScore = Math.floor(this.score);
+    if (finalScore > this.bestScore) {
+      this.bestScore = finalScore;
+      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore));
+    }
+    this.callbacks.onVictory({
+      score: finalScore,
+      fires: this.firesExtinguished,
+      best: this.bestScore,
+    });
   }
 
   continueToNextLevel() {

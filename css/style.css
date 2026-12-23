@@ -186,6 +186,12 @@ body {
   border-color: rgba(239, 68, 68, 0.4);
 }
 
+.badge.victory {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
 .panel h2 {
   font-size: 1.75rem;
   font-weight: 900;

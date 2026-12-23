@@ -9,12 +9,14 @@ const canvasStage = document.querySelector('.canvas-stage');
 const overlayStart = document.getElementById('overlayStart');
 const overlayPause = document.getElementById('overlayPause');
 const overlayLevelComplete = document.getElementById('overlayLevelComplete');
+const overlayVictory = document.getElementById('overlayVictory');
 const overlayGameOver = document.getElementById('overlayGameOver');
 
 const btnStart = document.getElementById('btnStart');
 const btnResume = document.getElementById('btnResume');
 const btnRestartPause = document.getElementById('btnRestartPause');
 const btnNextLevel = document.getElementById('btnNextLevel');
+const btnPlayAgainWin = document.getElementById('btnPlayAgainWin');
 const btnRestart = document.getElementById('btnRestart');
 const btnPause = document.getElementById('btnPause');
 const btnSiren = document.getElementById('btnSiren');
@@ -35,6 +37,7 @@ const sceneManager = new SceneManager({
     start: overlayStart,
     paused: overlayPause,
     levelcomplete: overlayLevelComplete,
+    victory: overlayVictory,
     gameover: overlayGameOver,
   },
   btnPause,
@@ -47,6 +50,7 @@ const sceneManager = new SceneManager({
 const game = new Game(canvas, audio, {
   onStateChange: (status) => sceneManager.setScene(status),
   onLevelComplete: (stats) => sceneManager.setScene('levelcomplete', stats),
+  onVictory: (stats) => sceneManager.setScene('victory', stats),
   onGameOver: (stats) => sceneManager.setScene('gameover', stats),
 });
 
@@ -65,6 +69,7 @@ function handleMuteToggle() {
 
 btnStart.addEventListener('click', handleStart);
 btnRestart.addEventListener('click', handleStart);
+btnPlayAgainWin.addEventListener('click', handleStart);
 btnRestartPause.addEventListener('click', handleStart);
 btnNextLevel.addEventListener('click', () => {
   audio.unlock();
