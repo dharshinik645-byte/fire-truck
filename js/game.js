@@ -155,9 +155,10 @@ export class Game {
       this.emptyWaterNoticeTimer = Math.max(0, this.emptyWaterNoticeTimer - safeDt);
     }
 
-    // Difficulty ramps smoothly; Level 1 keeps a comfortable medium starter pace
-    const maxBase = this.level === 1 ? 430 : 680;
-    const startBase = this.level === 1 ? 300 : 340;
+    // Difficulty ramps smoothly; Level 1 keeps a comfortable medium starter pace,
+    // while Level 2+ raises traffic speed and city density
+    const maxBase = this.level === 1 ? 430 : 700;
+    const startBase = this.level === 1 ? 300 : 390;
     this.baseSpeed = Math.min(maxBase, startBase + this.time * 5.5);
     let targetSpeed = this.baseSpeed;
     if (this.input.up) targetSpeed += 120;
@@ -354,14 +355,18 @@ export class Game {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnObstacle();
-      const minInterval = this.level === 1 ? 1.05 : Math.max(0.42, 1.15 - this.time * 0.012);
-      this.spawnTimer = minInterval + Math.random() * 0.42;
+      // Level 2+ occasionally spawns a second obstacle in another lane for tighter navigation
+      if (this.level >= 2 && Math.random() < 0.35) {
+        this.spawnObstacle();
+      }
+      const minInterval = this.level === 1 ? 1.05 : Math.max(0.42, 0.78 - (this.level - 2) * 0.08);
+      this.spawnTimer = minInterval + Math.random() * (this.level === 1 ? 0.42 : 0.3);
     }
 
     this.fireTimer -= dt;
     if (this.fireTimer <= 0) {
       this.spawnFireEmergency();
-      this.fireTimer = this.level === 1 ? 2.4 + Math.random() * 1.0 : 1.9 + Math.random() * 1.4;
+      this.fireTimer = this.level === 1 ? 2.4 + Math.random() * 1.0 : 1.45 + Math.random() * 0.95;
     }
 
     this.hydrantTimer -= dt;
@@ -412,7 +417,8 @@ export class Game {
         sprite: 'car_blue',
         width: 50,
         height: 84,
-        speedOffset: -140,
+        speedOffset: this.level >= 2 ? -170 : -140,
+        vx: this.level >= 2 && Math.random() < 0.35 ? (Math.random() < 0.5 ? 55 : -55) : 0,
       };
     } else if (roll < 0.52) {
       entity = {
@@ -420,7 +426,8 @@ export class Game {
         sprite: 'car_yellow',
         width: 50,
         height: 84,
-        speedOffset: -120,
+        speedOffset: this.level >= 2 ? -150 : -120,
+        vx: this.level >= 2 && Math.random() < 0.35 ? (Math.random() < 0.5 ? 65 : -65) : 0,
       };
     } else if (roll < 0.72) {
       entity = {
@@ -494,6 +501,13 @@ export class Game {
     for (let i = this.entities.length - 1; i >= 0; i--) {
       const ent = this.entities[i];
       ent.y += (this.speed + ent.speedOffset) * dt;
+      if (ent.vx) {
+        ent.x += ent.vx * dt;
+        if (ent.x < ROAD_LEFT || ent.x + ent.width > ROAD_RIGHT) {
+          ent.vx *= -1;
+          ent.x = Math.max(ROAD_LEFT, Math.min(ROAD_RIGHT - ent.width, ent.x));
+        }
+      }
 
       if (ent.y > LOGICAL_HEIGHT + 120) {
         this.entities.splice(i, 1);

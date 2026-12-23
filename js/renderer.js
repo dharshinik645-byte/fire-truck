@@ -53,8 +53,8 @@ export class Renderer {
 
     // 1. Background layer
     this.renderBackgroundLayer(ctx, width, height);
-    // 2. Environment layer (road, sidewalks, city blocks, trees)
-    this.renderEnvironmentLayer(ctx, width, height, state.roadOffset);
+    // 2. Environment layer (road, intersections, sidewalks, city blocks, trees)
+    this.renderEnvironmentLayer(ctx, width, height, state.roadOffset, state.level);
     // 3. Objects layer (obstacles, fire targets, water hydrants)
     this.renderObjectsLayer(ctx, state.entities, state.time);
     // 4. Player layer (fire truck, headlights, siren)
@@ -74,15 +74,40 @@ export class Renderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  renderEnvironmentLayer(ctx, width, height, roadOffset) {
+  renderEnvironmentLayer(ctx, width, height, roadOffset, level = 1) {
     // Sidewalks
     ctx.fillStyle = '#475569';
     ctx.fillRect(54, 0, 16, height);
     ctx.fillRect(width - 70, 0, 16, height);
 
-    // Asphalt road
+    // Main vertical asphalt road
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(70, 0, width - 140, height);
+
+    // Level 2+: Cross-street intersections & crosswalks
+    if (level >= 2) {
+      const crossPeriod = 360;
+      const crossOffset = roadOffset % crossPeriod;
+      for (let y = -crossPeriod + crossOffset; y < height + crossPeriod; y += crossPeriod) {
+        // Horizontal crossroad asphalt
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, y, width, 84);
+
+        // Crossroad dashed center line on shoulders
+        ctx.fillStyle = '#facc15';
+        for (let x = 8; x < 54; x += 18) {
+          ctx.fillRect(x, y + 40, 10, 3);
+          ctx.fillRect(width - x - 10, y + 40, 10, 3);
+        }
+
+        // Zebra crosswalk stripes above & below intersection
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        for (let x = 84; x < width - 92; x += 22) {
+          ctx.fillRect(x, y - 14, 12, 10);
+          ctx.fillRect(x, y + 88, 12, 10);
+        }
+      }
+    }
 
     // Road edge lines
     ctx.fillStyle = '#f8fafc';
@@ -103,14 +128,21 @@ export class Renderer {
       ctx.fillRect(368, y, 4, 38);
     }
 
-    // Scrolling city buildings & trees along shoulders
-    const propPeriod = 180;
+    // Scrolling city buildings & trees along shoulders (denser in Level 2+)
+    const propPeriod = level >= 2 ? 150 : 180;
     const propOffset = roadOffset % propPeriod;
     for (let y = -propPeriod + propOffset; y < height + propPeriod; y += propPeriod) {
-      this.drawCityBlock(ctx, 6, y, 42, 68, '#334155', '#475569');
-      this.drawTree(ctx, 27, y + 108);
-      this.drawCityBlock(ctx, width - 48, y + 60, 42, 72, '#1e293b', '#334155');
-      this.drawTree(ctx, width - 27, y + 158);
+      if (level >= 2) {
+        this.drawCityBlock(ctx, 4, y, 44, 62, '#334155', '#475569');
+        this.drawCityBlock(ctx, 4, y + 72, 44, 58, '#1e293b', '#334155');
+        this.drawCityBlock(ctx, width - 48, y + 14, 44, 64, '#1e293b', '#334155');
+        this.drawCityBlock(ctx, width - 48, y + 88, 44, 50, '#334155', '#475569');
+      } else {
+        this.drawCityBlock(ctx, 6, y, 42, 68, '#334155', '#475569');
+        this.drawTree(ctx, 27, y + 108);
+        this.drawCityBlock(ctx, width - 48, y + 60, 42, 72, '#1e293b', '#334155');
+        this.drawTree(ctx, width - 27, y + 158);
+      }
     }
   }
 
