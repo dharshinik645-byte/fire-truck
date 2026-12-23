@@ -388,74 +388,139 @@ export class Renderer {
   renderHUDLayer(ctx, width, state) {
     ctx.save();
 
-    // Top HUD bar background
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-    ctx.fillRect(10, 10, width - 20, 66);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    const hudX = 10;
+    const hudY = 10;
+    const hudW = width - 20;
+    const hudH = 68;
+
+    // Top HUD bar background (sits above ROAD_TOP = 92 so gameplay is unobstructed)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.beginPath();
+    ctx.roundRect(hudX, hudY, hudW, hudH, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(10, 10, width - 20, 66);
+    ctx.stroke();
 
-    // Score & Level Objective Progress
+    // Subtle column dividers
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    for (const divX of [126, 222, 304, 428]) {
+      ctx.beginPath();
+      ctx.moveTo(divX, hudY + 10);
+      ctx.lineTo(divX, hudY + hudH - 10);
+      ctx.stroke();
+    }
+
+    // 1. Score & Current Level
+    this.drawHudStarIcon(ctx, 26, 24);
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText('SCORE', 22, 27);
+    ctx.fillText('SCORE', 37, 27);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '900 19px "Segoe UI", sans-serif';
-    ctx.fillText(Math.floor(state.score).toString(), 22, 49);
+    ctx.font = '900 18px "Segoe UI", sans-serif';
+    ctx.fillText(Math.floor(state.score).toString(), 22, 48);
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+    ctx.fillRect(22, 54, 54, 15);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText(`LVL ${state.level}`, 28, 65);
+
+    // 2. Targets Extinguished & Level Goal
+    this.drawHudFlameIcon(ctx, 142, 24);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillText('FIRES', 153, 27);
     ctx.fillStyle = '#4ade80';
+    ctx.font = '900 18px "Segoe UI", sans-serif';
+    ctx.fillText(`${state.firesExtinguished}`, 138, 48);
+    ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText(`LVL ${state.level} (${state.levelFires}/${state.levelTargetFires})`, 22, 65);
+    ctx.fillText(`Goal ${state.levelFires}/${state.levelTargetFires}`, 138, 65);
 
-    // Countdown Timer
+    // 3. Remaining Time
     const secs = Math.ceil(state.timeRemaining);
+    const timeColor = secs <= 8 ? '#ef4444' : secs <= 15 ? '#f59e0b' : '#f8fafc';
+    this.drawHudClockIcon(ctx, 238, 24, timeColor);
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText('TIME', 124, 27);
-    ctx.fillStyle = secs <= 8 ? '#ef4444' : secs <= 15 ? '#f59e0b' : '#f8fafc';
+    ctx.fillText('TIME', 249, 27);
+    ctx.fillStyle = timeColor;
     ctx.font = '900 19px "Segoe UI", sans-serif';
-    ctx.fillText(`${secs}s`, 124, 49);
+    ctx.fillText(`${secs}s`, 234, 50);
 
-    // Speed
-    const mph = Math.round(state.speed * 0.16);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText('SPEED', 194, 27);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '900 17px "Segoe UI", sans-serif';
-    ctx.fillText(`${mph} MPH`, 194, 49);
-
-    // Water tank bar & remaining capacity readout
+    // 4. Water Capacity
     const maxWater = state.maxWater || 100;
     const waterRatio = Math.max(0, Math.min(1, state.water / maxWater));
     const waterPct = Math.ceil(waterRatio * 100);
 
+    this.drawHudDropIcon(ctx, 320, 24);
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText('WATER', 288, 27);
+    ctx.fillText('WATER', 330, 27);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = state.water <= 0 ? '#ef4444' : state.water <= 25 ? '#f97316' : '#38bdf8';
-    ctx.fillText(state.water <= 0 ? 'EMPTY' : `${waterPct}%`, 400, 27);
+    ctx.fillText(state.water <= 0 ? 'EMPTY' : `${waterPct}%`, 418, 27);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(288, 35, 112, 16);
+    ctx.fillRect(316, 36, 102, 16);
     ctx.fillStyle = state.water > 25 ? '#38bdf8' : '#f97316';
-    ctx.fillRect(290, 37, Math.max(0, 108 * waterRatio), 12);
+    ctx.fillRect(318, 38, Math.max(0, 98 * waterRatio), 12);
     ctx.strokeStyle = state.water <= 0 ? 'rgba(239, 68, 68, 0.7)' : 'rgba(148, 163, 184, 0.35)';
-    ctx.strokeRect(288, 35, 112, 16);
+    ctx.strokeRect(316, 36, 102, 16);
 
-    // Lives
+    // 5. Hull Lives
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    ctx.fillText('HULL', 422, 27);
+    ctx.fillText('HULL', 440, 27);
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = i < state.lives ? '#ef4444' : '#334155';
       ctx.beginPath();
-      ctx.arc(432 + i * 26, 44, 8, 0, Math.PI * 2);
+      ctx.arc(448 + i * 24, 44, 7.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.restore();
+  }
+
+  drawHudStarIcon(ctx, x, y) {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawHudFlameIcon(ctx, x, y) {
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.quadraticCurveTo(x + 5, y, x + 3, y + 4);
+    ctx.quadraticCurveTo(x, y + 6, x - 3, y + 4);
+    ctx.quadraticCurveTo(x - 5, y, x, y - 5);
+    ctx.fill();
+  }
+
+  drawHudClockIcon(ctx, x, y, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y - 2.5);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + 2, y + 1);
+    ctx.stroke();
+  }
+
+  drawHudDropIcon(ctx, x, y) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.quadraticCurveTo(x + 4.5, y + 1, x, y + 5);
+    ctx.quadraticCurveTo(x - 4.5, y + 1, x, y - 5);
+    ctx.fill();
   }
 }
