@@ -1,16 +1,17 @@
-export const LOGICAL_WIDTH = 540;
-export const LOGICAL_HEIGHT = 800;
+import { Camera, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './camera.js';
+
+export { LOGICAL_WIDTH, LOGICAL_HEIGHT };
 
 export class Renderer {
-  constructor(canvas) {
+  constructor(canvas, camera = new Camera()) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.dpr = 1;
+    this.camera = camera;
     this.sprites = {};
   }
 
   setPixelRatio(dpr) {
-    this.dpr = dpr;
+    this.camera.setPixelRatio(dpr);
   }
 
   loadAssets() {
@@ -46,31 +47,33 @@ export class Renderer {
     const width = LOGICAL_WIDTH;
     const height = LOGICAL_HEIGHT;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    this.camera.update(state.shakeTime);
+    this.camera.beginFrame(ctx);
 
-    ctx.save();
-    if (state.shakeTime > 0) {
-      const mag = Math.min(10, state.shakeTime * 28);
-      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
-    }
+    // 1. Background layer
+    this.renderBackgroundLayer(ctx, width, height);
+    // 2. Environment layer (road, sidewalks, city blocks, trees)
+    this.renderEnvironmentLayer(ctx, width, height, state.roadOffset);
+    // 3. Objects layer (obstacles, fire targets, water hydrants)
+    this.renderObjectsLayer(ctx, state.entities, state.time);
+    // 4. Player layer (fire truck, headlights, siren)
+    this.renderPlayerLayer(ctx, state);
+    // 5. Effects layer (water cannon, particles, score popups)
+    this.renderEffectsLayer(ctx, state);
 
-    this.drawEnvironment(ctx, width, height, state.roadOffset);
-    this.drawEntities(ctx, state.entities, state.time);
-    this.drawWaterCannon(ctx, state);
-    this.drawPlayer(ctx, state);
-    this.drawParticles(ctx, state.particles);
-    this.drawPopups(ctx, state.popups);
-    this.drawHUD(ctx, width, state);
+    this.camera.endFrame(ctx);
 
-    ctx.restore();
+    // 6. HUD layer (screen-locked outside camera shake)
+    ctx.setTransform(this.camera.dpr, 0, 0, this.camera.dpr, 0, 0);
+    this.renderHUDLayer(ctx, width, state);
   }
 
-  drawEnvironment(ctx, width, height, roadOffset) {
-    // Grass / city shoulders
+  renderBackgroundLayer(ctx, width, height) {
     ctx.fillStyle = '#14532d';
     ctx.fillRect(0, 0, width, height);
+  }
 
+  renderEnvironmentLayer(ctx, width, height, roadOffset) {
     // Sidewalks
     ctx.fillStyle = '#475569';
     ctx.fillRect(54, 0, 16, height);
@@ -145,7 +148,7 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawEntities(ctx, entities, time) {
+  renderObjectsLayer(ctx, entities, time) {
     for (const ent of entities) {
       const sprite = this.sprites[ent.sprite];
       ctx.save();
@@ -167,6 +170,12 @@ export class Renderer {
       }
       ctx.restore();
     }
+  }
+
+  renderEffectsLayer(ctx, state) {
+    this.drawWaterCannon(ctx, state);
+    this.drawParticles(ctx, state.particles);
+    this.drawPopups(ctx, state.popups);
   }
 
   drawWaterCannon(ctx, state) {
@@ -193,7 +202,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawPlayer(ctx, state) {
+  renderPlayerLayer(ctx, state) {
     const p = state.player;
     if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 14) % 2 === 0) {
       return;
@@ -275,7 +284,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawHUD(ctx, width, state) {
+  renderHUDLayer(ctx, width, state) {
     ctx.save();
 
     // Top HUD bar background

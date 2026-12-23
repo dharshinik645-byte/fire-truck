@@ -1,0 +1,39 @@
+/**
+ * Manages single-screen game scenes ('start', 'playing', 'paused', 'gameover')
+ * and synchronizes UI overlays and scene-level audio state.
+ */
+export class SceneManager {
+  constructor({ overlays, btnPause, finalScore, finalFires, finalBest, audio }) {
+    this.overlays = overlays;
+    this.btnPause = btnPause;
+    this.finalScore = finalScore;
+    this.finalFires = finalFires;
+    this.finalBest = finalBest;
+    this.audio = audio;
+    this.currentScene = 'start';
+  }
+
+  setScene(sceneName, stats = null) {
+    this.currentScene = sceneName;
+
+    for (const [name, el] of Object.entries(this.overlays)) {
+      el.classList.toggle('active', name === sceneName);
+    }
+
+    if (this.btnPause) {
+      this.btnPause.textContent = sceneName === 'paused' ? '▶ Resume' : '⏸ Pause';
+    }
+
+    if (sceneName === 'gameover' && stats) {
+      this.finalScore.textContent = stats.score;
+      this.finalFires.textContent = stats.fires;
+      this.finalBest.textContent = stats.best;
+    }
+
+    if (sceneName === 'playing') {
+      this.audio.startSiren();
+    } else {
+      this.audio.stopSiren();
+    }
+  }
+}

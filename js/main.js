@@ -1,5 +1,7 @@
 import { SoundManager } from './audio.js';
-import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './renderer.js';
+import { Camera, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './camera.js';
+import { SceneManager } from './scene.js';
+import { Renderer } from './renderer.js';
 import { Game } from './game.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -24,23 +26,24 @@ const touchRight = document.getElementById('touchRight');
 const touchSpray = document.getElementById('touchSpray');
 
 const audio = new SoundManager();
-const renderer = new Renderer(canvas);
-
-function syncOverlays(status) {
-  overlayStart.classList.toggle('active', status === 'start');
-  overlayPause.classList.toggle('active', status === 'paused');
-  overlayGameOver.classList.toggle('active', status === 'gameover');
-  btnPause.textContent = status === 'paused' ? '▶ Resume' : '⏸ Pause';
-}
+const camera = new Camera(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+const renderer = new Renderer(canvas, camera);
+const sceneManager = new SceneManager({
+  overlays: {
+    start: overlayStart,
+    paused: overlayPause,
+    gameover: overlayGameOver,
+  },
+  btnPause,
+  finalScore,
+  finalFires,
+  finalBest,
+  audio,
+});
 
 const game = new Game(canvas, audio, {
-  onStateChange: syncOverlays,
-  onGameOver: ({ score, fires, best }) => {
-    finalScore.textContent = score;
-    finalFires.textContent = fires;
-    finalBest.textContent = best;
-    syncOverlays('gameover');
-  },
+  onStateChange: (status) => sceneManager.setScene(status),
+  onGameOver: (stats) => sceneManager.setScene('gameover', stats),
 });
 
 function handleStart() {
@@ -166,7 +169,7 @@ function gameLoop(now) {
 
 renderer.loadAssets().then(() => {
   resizeCanvas();
-  syncOverlays('start');
+  sceneManager.setScene('start');
   lastTime = performance.now();
   requestAnimationFrame(gameLoop);
 });
