@@ -352,6 +352,7 @@ export class Game {
     if (ent.state === 'extinguished') return;
 
     ent.state = 'extinguished';
+    ent.extinguishAnimTimer = 0.45;
     ent.fireHealth = 0;
     if (!this.guide.extinguished) {
       this.guide.extinguished = true;
@@ -372,7 +373,7 @@ export class Game {
       const bonus = 300 + (this.level - 1) * 200;
       this.score += bonus;
       this.audio.stopSiren();
-      this.audio.play('pickup');
+      this.audio.play('levelcomplete');
 
       if (this.level >= TOTAL_LEVELS) {
         this.winGame();
@@ -740,6 +741,9 @@ export class Game {
 
     for (let i = this.entities.length - 1; i >= 0; i--) {
       const ent = this.entities[i];
+      if (ent.extinguishAnimTimer > 0) {
+        ent.extinguishAnimTimer = Math.max(0, ent.extinguishAnimTimer - dt);
+      }
       ent.y += (this.speed + ent.speedOffset) * dt;
       if (ent.vx) {
         ent.x += ent.vx * dt;

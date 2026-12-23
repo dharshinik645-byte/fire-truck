@@ -156,6 +156,21 @@ body {
   display: flex;
 }
 
+.overlay.active .panel {
+  animation: panelIn 0.2s ease-out;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .panel {
   width: 100%;
   max-width: 380px;

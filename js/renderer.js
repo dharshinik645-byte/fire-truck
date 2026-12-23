@@ -227,6 +227,16 @@ export class Renderer {
     ctx.translate(cx, cy);
 
     if (ent.state === 'extinguished') {
+      // Expanding steam ring during extinguish transition
+      if (ent.extinguishAnimTimer > 0) {
+        const progress = 1 - ent.extinguishAnimTimer / 0.45;
+        ctx.strokeStyle = `rgba(224, 242, 254, ${1 - progress})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14 + progress * 28, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Charred extinguished spot + green SAFE indicator
       ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
       ctx.beginPath();
@@ -247,13 +257,31 @@ export class Renderer {
       return;
     }
 
-    // Active fire emergency target: pulsing ring + animated flame + indicator
+    // Warm ground glow + pulsing ring + animated embers
     const pulse = 0.85 + Math.sin(time * 10 + ent.animOffset) * 0.15;
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.2)';
+    ctx.beginPath();
+    ctx.arc(0, 4, 28 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.strokeStyle = 'rgba(249, 115, 22, 0.75)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 2, 26 * pulse, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Lightweight procedural rising embers
+    ctx.fillStyle = '#fde047';
+    for (let e = 0; e < 3; e++) {
+      const phase = ((time * 1.8 + ent.animOffset + e * 0.33) % 1);
+      const ex = Math.sin(time * 6 + e * 2) * 10;
+      const ey = 10 - phase * 34;
+      ctx.globalAlpha = 1 - phase;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
     const healthRatio = Math.max(0.35, ent.fireHealth / ent.maxFireHealth);
     const flickerX = (1 + Math.sin(time * 18 + ent.animOffset) * 0.08) * healthRatio;
@@ -441,6 +469,17 @@ export class Renderer {
     ctx.lineTo(cx + 2.5, topY);
     ctx.closePath();
     ctx.fill();
+
+    // Animated pressure ripple streaks
+    const ripple = (state.time * 4) % 1;
+    const ry = topY - ripple * WATER_RANGE;
+    const rw = WATER_NEAR_HALF_WIDTH + (WATER_FAR_HALF_WIDTH - WATER_NEAR_HALF_WIDTH) * ripple;
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - rw * 0.7, ry);
+    ctx.lineTo(cx + rw * 0.7, ry);
+    ctx.stroke();
 
     // Subtle range cap arc
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';

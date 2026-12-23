@@ -13,6 +13,7 @@ export class SoundManager {
       spray: 'assets/sounds/spray.wav',
       crash: 'assets/sounds/crash.wav',
       extinguish: 'assets/sounds/extinguish.wav',
+      levelcomplete: 'assets/sounds/levelcomplete.wav',
       gameover: 'assets/sounds/gameover.wav',
     };
 
