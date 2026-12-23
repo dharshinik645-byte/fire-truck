@@ -482,7 +482,45 @@ export class Renderer {
       ctx.fill();
     }
 
+    // Level 1 guided starter prompt (non-blocking bottom pill)
+    if (state.status === 'playing' && state.level === 1 && state.guide) {
+      this.drawStarterGuide(ctx, width, state);
+    }
+
     ctx.restore();
+  }
+
+  drawStarterGuide(ctx, width, state) {
+    let text = null;
+    if (!state.guide.moved) {
+      text = 'STEP 1: Use Arrow Keys or WASD to move on the road';
+    } else if (!state.guide.sprayed) {
+      text = 'STEP 2: Hold SPACE to spray water from the cannon';
+    } else if (!state.guide.extinguished) {
+      text = 'STEP 3: Aim water at the FIRE! target to extinguish it';
+    } else if (state.guide.bannerTimer > 0) {
+      text = `GREAT! Extinguish ${state.levelTargetFires - state.levelFires} more fire(s) to clear Level 1`;
+    }
+
+    if (!text) return;
+
+    const boxW = width - 48;
+    const boxX = 24;
+    const boxY = LOGICAL_HEIGHT - 44;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, 30, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 12px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, width / 2, boxY + 19);
+    ctx.textAlign = 'left';
   }
 
   drawHudStarIcon(ctx, x, y) {

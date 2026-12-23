@@ -51,6 +51,14 @@ export class Game {
     this.timeRemaining = LEVEL_BASE_TIME;
     this.loseReason = 'HULL DESTROYED';
     this.lives = 3;
+
+    // Guided Level 1 onboarding flags
+    this.guide = {
+      moved: false,
+      sprayed: false,
+      extinguished: false,
+      bannerTimer: 0,
+    };
     this.maxWater = MAX_WATER_CAPACITY;
     this.water = this.maxWater;
     this.baseSpeed = 340;
@@ -84,8 +92,35 @@ export class Game {
   start() {
     this.reset();
     this.status = 'playing';
+    this.seedStarterStage();
     this.audio.startSiren();
     this.callbacks.onStateChange(this.status);
+  }
+
+  seedStarterStage() {
+    // Place an easily accessible starter fire target and water hydrant ahead in Level 1
+    this.entities.push({
+      kind: 'fire',
+      sprite: 'fire_hazard',
+      state: 'active',
+      fireHealth: 100,
+      maxFireHealth: 100,
+      animOffset: 0,
+      x: 220 - 27,
+      y: 150,
+      width: 54,
+      height: 54,
+      speedOffset: 0,
+    });
+    this.entities.push({
+      kind: 'hydrant',
+      sprite: 'hydrant',
+      x: 320 - 21,
+      y: 30,
+      width: 42,
+      height: 42,
+      speedOffset: 0,
+    });
   }
 
   togglePause() {
@@ -120,13 +155,19 @@ export class Game {
       this.emptyWaterNoticeTimer = Math.max(0, this.emptyWaterNoticeTimer - safeDt);
     }
 
-    // Difficulty ramps smoothly over time, clamped within road speed limits
-    this.baseSpeed = Math.min(680, 340 + this.time * 6.5);
+    // Difficulty ramps smoothly; Level 1 keeps a comfortable medium starter pace
+    const maxBase = this.level === 1 ? 430 : 680;
+    const startBase = this.level === 1 ? 300 : 340;
+    this.baseSpeed = Math.min(maxBase, startBase + this.time * 5.5);
     let targetSpeed = this.baseSpeed;
     if (this.input.up) targetSpeed += 120;
     if (this.input.down) targetSpeed -= 110;
     targetSpeed = Math.max(MIN_ROAD_SPEED, Math.min(MAX_ROAD_SPEED, targetSpeed));
     this.speed += (targetSpeed - this.speed) * Math.min(1, safeDt * 8);
+
+    if (this.guide.bannerTimer > 0) {
+      this.guide.bannerTimer = Math.max(0, this.guide.bannerTimer - safeDt);
+    }
 
     this.roadOffset += this.speed * safeDt;
     this.score += (this.speed * safeDt) * 0.08;
@@ -143,6 +184,10 @@ export class Game {
     const p = this.player;
     const moveX = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     const moveY = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
+
+    if (moveX !== 0 || moveY !== 0) {
+      this.guide.moved = true;
+    }
 
     const targetVx = moveX * MAX_VX;
     const targetVy = moveY * MAX_VY;
@@ -200,6 +245,7 @@ export class Game {
     this.isSpraying = this.input.spray && this.water > 0;
     if (!this.isSpraying) return;
 
+    this.guide.sprayed = true;
     this.water = Math.max(0, this.water - WATER_DRAIN_RATE * dt);
     this.audio.play('spray');
 
@@ -251,6 +297,10 @@ export class Game {
 
     ent.state = 'extinguished';
     ent.fireHealth = 0;
+    if (!this.guide.extinguished) {
+      this.guide.extinguished = true;
+      this.guide.bannerTimer = 2.6;
+    }
     this.score += 150;
     this.firesExtinguished += 1;
     this.levelFires += 1;
@@ -283,14 +333,14 @@ export class Game {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnObstacle();
-      const minInterval = Math.max(0.42, 1.15 - this.time * 0.012);
-      this.spawnTimer = minInterval + Math.random() * 0.38;
+      const minInterval = this.level === 1 ? 1.05 : Math.max(0.42, 1.15 - this.time * 0.012);
+      this.spawnTimer = minInterval + Math.random() * 0.42;
     }
 
     this.fireTimer -= dt;
     if (this.fireTimer <= 0) {
       this.spawnFireEmergency();
-      this.fireTimer = 1.9 + Math.random() * 1.4;
+      this.fireTimer = this.level === 1 ? 2.4 + Math.random() * 1.0 : 1.9 + Math.random() * 1.4;
     }
 
     this.hydrantTimer -= dt;
@@ -301,8 +351,8 @@ export class Game {
   }
 
   spawnFireEmergency() {
-    // Spawn fire emergencies across road lanes and city sidewalk/curb edges
-    const fireSpots = [44, 120, 220, 320, 420, 496];
+    // Level 1 places fire targets in easily accessible road lanes; later levels add curb edges
+    const fireSpots = this.level === 1 ? LANES : [44, ...LANES, 496];
     const centerX = fireSpots[Math.floor(Math.random() * fireSpots.length)];
     const width = 54;
     const height = 54;
