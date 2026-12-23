@@ -1,4 +1,5 @@
 import { Camera, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './camera.js';
+import { WATER_RANGE, WATER_NEAR_HALF_WIDTH, WATER_FAR_HALF_WIDTH } from './game.js';
 
 export { LOGICAL_WIDTH, LOGICAL_HEIGHT };
 
@@ -184,21 +185,41 @@ export class Renderer {
     const p = state.player;
     const cx = p.x + p.width / 2;
     const topY = p.y;
+    const endY = topY - WATER_RANGE;
 
-    const grad = ctx.createLinearGradient(cx, topY, cx, topY - 240);
-    grad.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
-    grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.72)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    const grad = ctx.createLinearGradient(cx, topY, cx, endY);
+    grad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+    grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.72)');
+    grad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
 
     ctx.save();
+    // Outer water spray cone
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(cx - 5, topY);
-    ctx.lineTo(cx - 24, topY - 240);
-    ctx.lineTo(cx + 24, topY - 240);
-    ctx.lineTo(cx + 5, topY);
+    ctx.moveTo(cx - WATER_NEAR_HALF_WIDTH, topY);
+    ctx.lineTo(cx - WATER_FAR_HALF_WIDTH, endY);
+    ctx.lineTo(cx + WATER_FAR_HALF_WIDTH, endY);
+    ctx.lineTo(cx + WATER_NEAR_HALF_WIDTH, topY);
     ctx.closePath();
     ctx.fill();
+
+    // High-pressure inner jet core
+    ctx.fillStyle = 'rgba(240, 249, 255, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(cx - 2.5, topY);
+    ctx.lineTo(cx - 8, endY + 24);
+    ctx.lineTo(cx + 8, endY + 24);
+    ctx.lineTo(cx + 2.5, topY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle range cap arc
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - WATER_FAR_HALF_WIDTH, endY);
+    ctx.lineTo(cx + WATER_FAR_HALF_WIDTH, endY);
+    ctx.stroke();
     ctx.restore();
   }
 

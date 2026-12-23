@@ -1,3 +1,7 @@
+export const WATER_RANGE = 230;
+export const WATER_NEAR_HALF_WIDTH = 6;
+export const WATER_FAR_HALF_WIDTH = 26;
+
 const LANES = [120, 220, 320, 420];
 // City street geometry (matches renderer.js zones)
 const BUILDING_LEFT_END = 54;
@@ -172,29 +176,33 @@ export class Game {
 
     for (let i = 0; i < 2; i++) {
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * 18,
-        y: topY - Math.random() * 40,
-        vx: (Math.random() - 0.5) * 60,
-        vy: -420 - Math.random() * 140,
+        x: cx + (Math.random() - 0.5) * 14,
+        y: topY - Math.random() * 24,
+        vx: (Math.random() - 0.5) * 75,
+        vy: -560 - Math.random() * 140,
         size: 3 + Math.random() * 3,
         color: Math.random() > 0.35 ? '#7dd3fc' : '#e0f2fe',
-        life: 0.32,
-        maxLife: 0.32,
+        life: 0.3,
+        maxLife: 0.3,
       });
     }
 
-    // Check if water stream hits any fire hazard ahead
-    const streamLeft = cx - 26;
-    const streamRight = cx + 26;
-    const streamTop = topY - 245;
+    // Check if water stream hits any fire target within its conical range
+    const streamTop = topY - WATER_RANGE;
 
     for (let i = this.entities.length - 1; i >= 0; i--) {
       const ent = this.entities[i];
       if (ent.kind !== 'fire') continue;
 
-      const hitX = ent.x + ent.width > streamLeft && ent.x < streamRight;
-      const hitY = ent.y + ent.height > streamTop && ent.y < topY;
-      if (hitX && hitY) {
+      const entBottom = ent.y + ent.height;
+      if (entBottom < streamTop || ent.y > topY) continue;
+
+      const targetY = Math.min(topY, Math.max(streamTop, ent.y + ent.height / 2));
+      const t = (topY - targetY) / WATER_RANGE;
+      const halfWidth = WATER_NEAR_HALF_WIDTH + (WATER_FAR_HALF_WIDTH - WATER_NEAR_HALF_WIDTH) * t;
+
+      const hitX = ent.x + ent.width > cx - halfWidth && ent.x < cx + halfWidth;
+      if (hitX) {
         this.extinguishFire(i, ent);
       }
     }
