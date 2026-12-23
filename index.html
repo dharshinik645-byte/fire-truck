@@ -23,20 +23,30 @@
     <div class="canvas-stage">
       <canvas id="gameCanvas" width="540" height="800"></canvas>
 
-      <!-- Start Overlay -->
-      <section id="overlayStart" class="overlay active" aria-label="Start Screen">
+      <!-- Main Menu Overlay -->
+      <section id="overlayStart" class="overlay active" aria-label="Main Menu">
         <div class="panel">
           <div class="badge">EMERGENCY DISPATCH</div>
           <h2>FIRE TRUCK RUN</h2>
-          <p class="subtitle">Race through city traffic, dodge roadblocks, collect water drops, and blast fires with your water cannon!</p>
+          <p class="subtitle">Navigate city streets, deploy your water cannon, and extinguish all fire targets before time runs out!</p>
+          <div class="progression-box" aria-label="Level Progression">
+            <div class="prog-step">
+              <strong>LVL 1</strong>
+              <span>Starter Avenue • 3 Fires • 45s</span>
+            </div>
+            <div class="prog-step">
+              <strong>LVL 2</strong>
+              <span>City Grid &amp; Switches • 4 Fires • 50s • 60% Water</span>
+            </div>
+          </div>
           <div class="controls-grid">
             <div><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd><span>Steer</span></div>
             <div><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd><span>Speed</span></div>
-            <div><kbd>Space</kbd><span>Water Cannon</span></div>
+            <div><kbd>Space</kbd><span>Spray Water</span></div>
             <div><kbd>E</kbd><span>Toggle Switch</span></div>
             <div><kbd>P</kbd> / <kbd>M</kbd><span>Pause / Mute</span></div>
           </div>
-          <button id="btnStart" class="primary-btn" type="button">START RUN</button>
+          <button id="btnStart" class="primary-btn" type="button">PLAY</button>
         </div>
       </section>
 
@@ -49,6 +59,7 @@
           <div class="btn-row">
             <button id="btnResume" class="primary-btn" type="button">RESUME</button>
             <button id="btnRestartPause" class="secondary-btn" type="button">RESTART</button>
+            <button id="btnMenuPause" class="secondary-btn" type="button">MAIN MENU</button>
           </div>
         </div>
       </section>
@@ -73,7 +84,10 @@
               <strong id="levelTimeLeft">0s</strong>
             </div>
           </div>
-          <button id="btnNextLevel" class="primary-btn" type="button">CONTINUE TO LEVEL 2</button>
+          <div class="btn-row">
+            <button id="btnNextLevel" class="primary-btn" type="button">CONTINUE TO LEVEL 2</button>
+            <button id="btnMenuLevel" class="secondary-btn" type="button">MAIN MENU</button>
+          </div>
         </div>
       </section>
 
@@ -97,7 +111,10 @@
               <strong id="winBest">0</strong>
             </div>
           </div>
-          <button id="btnPlayAgainWin" class="primary-btn" type="button">PLAY AGAIN</button>
+          <div class="btn-row">
+            <button id="btnPlayAgainWin" class="primary-btn" type="button">PLAY AGAIN</button>
+            <button id="btnMenuWin" class="secondary-btn" type="button">MAIN MENU</button>
+          </div>
         </div>
       </section>
 
@@ -120,7 +137,10 @@
               <strong id="finalBest">0</strong>
             </div>
           </div>
-          <button id="btnRestart" class="primary-btn" type="button">PLAY AGAIN</button>
+          <div class="btn-row">
+            <button id="btnRestart" class="primary-btn" type="button">PLAY AGAIN</button>
+            <button id="btnMenuGameOver" class="secondary-btn" type="button">MAIN MENU</button>
+          </div>
         </div>
       </section>
     </div>

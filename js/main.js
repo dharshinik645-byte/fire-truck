@@ -18,6 +18,10 @@ const btnRestartPause = document.getElementById('btnRestartPause');
 const btnNextLevel = document.getElementById('btnNextLevel');
 const btnPlayAgainWin = document.getElementById('btnPlayAgainWin');
 const btnRestart = document.getElementById('btnRestart');
+const btnMenuPause = document.getElementById('btnMenuPause');
+const btnMenuLevel = document.getElementById('btnMenuLevel');
+const btnMenuWin = document.getElementById('btnMenuWin');
+const btnMenuGameOver = document.getElementById('btnMenuGameOver');
 const btnPause = document.getElementById('btnPause');
 const btnSiren = document.getElementById('btnSiren');
 
@@ -78,6 +82,10 @@ btnNextLevel.addEventListener('click', () => {
 btnResume.addEventListener('click', () => game.togglePause());
 btnPause.addEventListener('click', () => game.togglePause());
 btnSiren.addEventListener('click', handleMuteToggle);
+
+for (const menuBtn of [btnMenuPause, btnMenuLevel, btnMenuWin, btnMenuGameOver]) {
+  menuBtn.addEventListener('click', () => game.returnToMenu());
+}
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') {

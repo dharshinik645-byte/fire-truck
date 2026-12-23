@@ -127,6 +127,13 @@ export class Game {
     });
   }
 
+  returnToMenu() {
+    this.reset();
+    this.status = 'start';
+    this.audio.stopSiren();
+    this.callbacks.onStateChange(this.status);
+  }
+
   togglePause() {
     if (this.status === 'playing') {
       this.status = 'paused';

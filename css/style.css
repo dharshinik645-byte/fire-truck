@@ -206,6 +206,35 @@ body {
   margin-bottom: 18px;
 }
 
+.progression-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.65);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.prog-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.prog-step strong {
+  font-size: 0.7rem;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  padding: 2px 6px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
 .controls-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -266,6 +295,7 @@ kbd {
 
 .btn-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
 }
