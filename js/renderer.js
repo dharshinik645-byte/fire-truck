@@ -99,12 +99,32 @@ export class Renderer {
       ctx.fillRect(368, y, 4, 38);
     }
 
-    // Scrolling roadside trees & hydrants/lamps for speed sensation
-    const propPeriod = 160;
+    // Scrolling city buildings & trees along shoulders
+    const propPeriod = 180;
     const propOffset = roadOffset % propPeriod;
     for (let y = -propPeriod + propOffset; y < height + propPeriod; y += propPeriod) {
-      this.drawTree(ctx, 27, y);
-      this.drawTree(ctx, width - 27, y + 80);
+      this.drawCityBlock(ctx, 6, y, 42, 68, '#334155', '#475569');
+      this.drawTree(ctx, 27, y + 108);
+      this.drawCityBlock(ctx, width - 48, y + 60, 42, 72, '#1e293b', '#334155');
+      this.drawTree(ctx, width - 27, y + 158);
+    }
+  }
+
+  drawCityBlock(ctx, x, y, w, h, wallColor, roofColor) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.fillRect(x + 3, y + 4, w, h);
+
+    ctx.fillStyle = wallColor;
+    ctx.fillRect(x, y, w, h);
+
+    ctx.fillStyle = roofColor;
+    ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+
+    // Lit city windows
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+    for (let wy = y + 10; wy < y + h - 12; wy += 14) {
+      ctx.fillRect(x + 9, wy, 7, 7);
+      ctx.fillRect(x + w - 16, wy, 7, 7);
     }
   }
 
@@ -183,28 +203,48 @@ export class Renderer {
     ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
     ctx.rotate(p.tilt);
 
+    // Headlight beams projected onto the road
+    const beamGrad = ctx.createLinearGradient(0, -p.height / 2, 0, -p.height / 2 - 115);
+    beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+    beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(-18, -p.height / 2);
+    ctx.lineTo(-34, -p.height / 2 - 115);
+    ctx.lineTo(-2, -p.height / 2 - 115);
+    ctx.lineTo(-9, -p.height / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(9, -p.height / 2);
+    ctx.lineTo(2, -p.height / 2 - 115);
+    ctx.lineTo(34, -p.height / 2 - 115);
+    ctx.lineTo(18, -p.height / 2);
+    ctx.closePath();
+    ctx.fill();
+
     const sprite = this.sprites.firetruck;
     if (sprite) {
       ctx.drawImage(sprite, -p.width / 2, -p.height / 2, p.width, p.height);
     } else {
-      ctx.fillStyle = '#dc2626';
+      ctx.fillStyle = '#ef4444';
       ctx.fillRect(-p.width / 2, -p.height / 2, p.width, p.height);
     }
 
-    // Alternating siren glow
-    if (state.status === 'playing') {
-      const flash = Math.floor(state.time * 8) % 2 === 0;
-      ctx.globalCompositeOperation = 'lighter';
-      const glowX = flash ? -10 : 10;
-      const glowColor = flash ? 'rgba(59, 130, 246, 0.55)' : 'rgba(239, 68, 68, 0.55)';
-      const grad = ctx.createRadialGradient(glowX, -18, 2, glowX, -18, 34);
-      grad.addColorStop(0, glowColor);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(glowX, -18, 34, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Alternating emergency light glow
+    const flashRate = state.status === 'playing' ? 8 : 3;
+    const flash = Math.floor(state.time * flashRate) % 2 === 0;
+    ctx.globalCompositeOperation = 'lighter';
+    const glowX = flash ? -10 : 10;
+    const glowColor = flash ? 'rgba(59, 130, 246, 0.6)' : 'rgba(239, 68, 68, 0.6)';
+    const grad = ctx.createRadialGradient(glowX, -18, 2, glowX, -18, 36);
+    grad.addColorStop(0, glowColor);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(glowX, -18, 36, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
