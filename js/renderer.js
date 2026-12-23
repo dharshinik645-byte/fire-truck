@@ -636,7 +636,37 @@ export class Renderer {
       this.drawStarterGuide(ctx, width, state);
     }
 
+    // Water resource warning banner when low or exhausted
+    if (state.status === 'playing' && waterRatio <= 0.3) {
+      this.drawWaterWarning(ctx, width, state.time, state.water <= 0);
+    }
+
     ctx.restore();
+  }
+
+  drawWaterWarning(ctx, width, time, isEmpty) {
+    const pulse = Math.floor(time * 6) % 2 === 0;
+    const text = isEmpty
+      ? 'WATER EXHAUSTED — COLLECT A HYDRANT!'
+      : 'LOW WATER — CONSERVE SPRAY!';
+    const bg = isEmpty
+      ? (pulse ? 'rgba(185, 28, 28, 0.92)' : 'rgba(127, 29, 29, 0.92)')
+      : 'rgba(180, 83, 9, 0.88)';
+    const border = isEmpty ? '#fca5a5' : '#fcd34d';
+
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - 155, 84, 310, 22, 6);
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fef2f2';
+    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, width / 2, 99);
+    ctx.textAlign = 'left';
   }
 
   drawStarterGuide(ctx, width, state) {

@@ -1,4 +1,5 @@
 export const MAX_WATER_CAPACITY = 100;
+export const LEVEL_2_WATER_CAPACITY = 60;
 export const WATER_DRAIN_RATE = 26;
 export const LEVEL_BASE_TIME = 45;
 export const WATER_RANGE = 230;
@@ -336,6 +337,8 @@ export class Game {
     this.levelFires = 0;
     this.levelTargetFires = 2 + this.level;
     this.timeRemaining = LEVEL_BASE_TIME + (this.level - 1) * 5;
+    // Strict reduced water capacity in Level 2+
+    this.maxWater = this.level >= 2 ? LEVEL_2_WATER_CAPACITY : MAX_WATER_CAPACITY;
     this.water = this.maxWater;
     this.entities = [];
     this.particles = [];
@@ -375,7 +378,7 @@ export class Game {
     this.hydrantTimer -= dt;
     if (this.hydrantTimer <= 0) {
       this.spawnHydrant();
-      this.hydrantTimer = 3.2 + Math.random() * 2.2;
+      this.hydrantTimer = this.level >= 2 ? 4.8 + Math.random() * 2.4 : 3.2 + Math.random() * 2.2;
     }
 
     if (this.level >= 2) {
@@ -625,10 +628,11 @@ export class Game {
 
       if (ent.kind === 'hydrant') {
         this.entities.splice(i, 1);
-        this.water = Math.min(this.maxWater, this.water + 30);
+        const refill = this.level >= 2 ? 20 : 30;
+        this.water = Math.min(this.maxWater, this.water + refill);
         this.score += 50;
         this.audio.play('pickup');
-        this.addPopup(ent.x + ent.width / 2, ent.y, '+30 WATER', '#38bdf8');
+        this.addPopup(ent.x + ent.width / 2, ent.y, `+${refill} WATER`, '#38bdf8');
         this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#38bdf8', 10);
       } else if (ent.kind === 'obstacle' || (ent.kind === 'gate_barrier' && !ent.isOpen)) {
         this.resolveSolidCollision(p, ent, pad);
