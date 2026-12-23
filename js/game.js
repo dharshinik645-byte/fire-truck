@@ -311,22 +311,43 @@ export class Game {
     this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#4ade80');
     this.spawnBurst(cx, cy, '#e2e8f0', 16);
 
-    // Check level objective completion and advance level with fresh timer
+    // Check level objective completion and show Level Complete screen
     if (this.levelFires >= this.levelTargetFires) {
       const bonus = 300 + (this.level - 1) * 200;
       this.score += bonus;
-      this.level += 1;
-      this.levelFires = 0;
-      this.levelTargetFires = 2 + this.level;
-      this.timeRemaining = LEVEL_BASE_TIME + (this.level - 1) * 5;
+      this.status = 'levelcomplete';
+      this.audio.stopSiren();
       this.audio.play('pickup');
-      this.addPopup(
-        this.player.x + this.player.width / 2,
-        this.player.y - 24,
-        `LEVEL ${this.level}! +${bonus}`,
-        '#facc15'
-      );
+      this.callbacks.onLevelComplete({
+        level: this.level,
+        nextLevel: this.level + 1,
+        score: Math.floor(this.score),
+        fires: this.firesExtinguished,
+        timeLeft: Math.ceil(this.timeRemaining),
+      });
     }
+  }
+
+  continueToNextLevel() {
+    this.level += 1;
+    this.levelFires = 0;
+    this.levelTargetFires = 2 + this.level;
+    this.timeRemaining = LEVEL_BASE_TIME + (this.level - 1) * 5;
+    this.water = this.maxWater;
+    this.entities = [];
+    this.particles = [];
+    this.popups = [];
+    this.spawnTimer = 0.7;
+    this.fireTimer = 1.2;
+    this.status = 'playing';
+    this.audio.startSiren();
+    this.callbacks.onStateChange(this.status);
+    this.addPopup(
+      this.player.x + this.player.width / 2,
+      this.player.y - 20,
+      `LEVEL ${this.level} START!`,
+      '#facc15'
+    );
   }
 
   updateSpawners(dt) {

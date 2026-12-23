@@ -24,6 +24,20 @@ export class SceneManager {
       this.btnPause.textContent = sceneName === 'paused' ? '▶ Resume' : '⏸ Pause';
     }
 
+    if (sceneName === 'levelcomplete' && stats) {
+      const title = document.getElementById('levelCompleteTitle');
+      const levelScore = document.getElementById('levelScore');
+      const levelFires = document.getElementById('levelFires');
+      const levelTimeLeft = document.getElementById('levelTimeLeft');
+      const btnNextLevel = document.getElementById('btnNextLevel');
+
+      if (title) title.textContent = `LEVEL ${stats.level} COMPLETE!`;
+      if (levelScore) levelScore.textContent = stats.score;
+      if (levelFires) levelFires.textContent = stats.fires;
+      if (levelTimeLeft) levelTimeLeft.textContent = `${stats.timeLeft}s`;
+      if (btnNextLevel) btnNextLevel.textContent = `CONTINUE TO LEVEL ${stats.nextLevel}`;
+    }
+
     if (sceneName === 'gameover' && stats) {
       const badge = document.getElementById('gameOverBadge');
       if (badge && stats.reason) {

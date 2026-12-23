@@ -52,6 +52,30 @@
         </div>
       </section>
 
+      <!-- Level Complete Overlay -->
+      <section id="overlayLevelComplete" class="overlay" aria-label="Level Complete Screen">
+        <div class="panel">
+          <div class="badge">OBJECTIVES COMPLETE</div>
+          <h2 id="levelCompleteTitle">LEVEL 1 COMPLETE!</h2>
+          <p class="subtitle">All designated fire targets extinguished before the timer expired.</p>
+          <div class="stats-summary">
+            <div class="stat-box">
+              <span class="label">SCORE</span>
+              <strong id="levelScore">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="label">FIRES OUT</span>
+              <strong id="levelFires">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="label">TIME LEFT</span>
+              <strong id="levelTimeLeft">0s</strong>
+            </div>
+          </div>
+          <button id="btnNextLevel" class="primary-btn" type="button">CONTINUE TO LEVEL 2</button>
+        </div>
+      </section>
+
       <!-- Game Over Overlay -->
       <section id="overlayGameOver" class="overlay" aria-label="Game Over Screen">
         <div class="panel">

@@ -8,11 +8,13 @@ const canvas = document.getElementById('gameCanvas');
 const canvasStage = document.querySelector('.canvas-stage');
 const overlayStart = document.getElementById('overlayStart');
 const overlayPause = document.getElementById('overlayPause');
+const overlayLevelComplete = document.getElementById('overlayLevelComplete');
 const overlayGameOver = document.getElementById('overlayGameOver');
 
 const btnStart = document.getElementById('btnStart');
 const btnResume = document.getElementById('btnResume');
 const btnRestartPause = document.getElementById('btnRestartPause');
+const btnNextLevel = document.getElementById('btnNextLevel');
 const btnRestart = document.getElementById('btnRestart');
 const btnPause = document.getElementById('btnPause');
 const btnSiren = document.getElementById('btnSiren');
@@ -32,6 +34,7 @@ const sceneManager = new SceneManager({
   overlays: {
     start: overlayStart,
     paused: overlayPause,
+    levelcomplete: overlayLevelComplete,
     gameover: overlayGameOver,
   },
   btnPause,
@@ -43,6 +46,7 @@ const sceneManager = new SceneManager({
 
 const game = new Game(canvas, audio, {
   onStateChange: (status) => sceneManager.setScene(status),
+  onLevelComplete: (stats) => sceneManager.setScene('levelcomplete', stats),
   onGameOver: (stats) => sceneManager.setScene('gameover', stats),
 });
 
@@ -62,6 +66,10 @@ function handleMuteToggle() {
 btnStart.addEventListener('click', handleStart);
 btnRestart.addEventListener('click', handleStart);
 btnRestartPause.addEventListener('click', handleStart);
+btnNextLevel.addEventListener('click', () => {
+  audio.unlock();
+  game.continueToNextLevel();
+});
 btnResume.addEventListener('click', () => game.togglePause());
 btnPause.addEventListener('click', () => game.togglePause());
 btnSiren.addEventListener('click', handleMuteToggle);
