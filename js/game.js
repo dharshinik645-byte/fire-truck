@@ -1,6 +1,7 @@
 const LANES = [120, 220, 320, 420];
 const ROAD_LEFT = 78;
 const ROAD_RIGHT = 462;
+const LOGICAL_HEIGHT = 800;
 const BEST_SCORE_KEY = 'fire_truck_run_best_v1';
 
 export class Game {
@@ -274,7 +275,7 @@ export class Game {
       const ent = this.entities[i];
       ent.y += (this.speed + ent.speedOffset) * dt;
 
-      if (ent.y > this.canvas.height + 120) {
+      if (ent.y > LOGICAL_HEIGHT + 120) {
         this.entities.splice(i, 1);
         continue;
       }

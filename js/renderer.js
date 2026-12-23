@@ -1,8 +1,16 @@
+export const LOGICAL_WIDTH = 540;
+export const LOGICAL_HEIGHT = 800;
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.dpr = 1;
     this.sprites = {};
+  }
+
+  setPixelRatio(dpr) {
+    this.dpr = dpr;
   }
 
   loadAssets() {
@@ -35,7 +43,11 @@ export class Renderer {
 
   render(state) {
     const ctx = this.ctx;
-    const { width, height } = this.canvas;
+    const width = LOGICAL_WIDTH;
+    const height = LOGICAL_HEIGHT;
+
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
 
     ctx.save();
     if (state.shakeTime > 0) {

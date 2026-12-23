@@ -1,8 +1,9 @@
 import { SoundManager } from './audio.js';
-import { Renderer } from './renderer.js';
+import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './renderer.js';
 import { Game } from './game.js';
 
 const canvas = document.getElementById('gameCanvas');
+const canvasStage = document.querySelector('.canvas-stage');
 const overlayStart = document.getElementById('overlayStart');
 const overlayPause = document.getElementById('overlayPause');
 const overlayGameOver = document.getElementById('overlayGameOver');
@@ -108,17 +109,44 @@ bindHoldButton(touchLeft, 'left');
 bindHoldButton(touchRight, 'right');
 bindHoldButton(touchSpray, 'spray');
 
+function resizeCanvas() {
+  const aspectRatio = LOGICAL_WIDTH / LOGICAL_HEIGHT;
+  const maxWidth = canvasStage.clientWidth;
+  const maxHeight = canvasStage.clientHeight;
+  if (maxWidth <= 0 || maxHeight <= 0) return;
+
+  let displayWidth = maxWidth;
+  let displayHeight = displayWidth / aspectRatio;
+
+  if (displayHeight > maxHeight) {
+    displayHeight = maxHeight;
+    displayWidth = displayHeight * aspectRatio;
+  }
+
+  canvas.style.width = `${Math.floor(displayWidth)}px`;
+  canvas.style.height = `${Math.floor(displayHeight)}px`;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(LOGICAL_WIDTH * dpr);
+  canvas.height = Math.round(LOGICAL_HEIGHT * dpr);
+  renderer.setPixelRatio(dpr);
+}
+
+window.addEventListener('resize', resizeCanvas);
+
 let lastTime = performance.now();
-function loop(now) {
-  const dt = (now - lastTime) / 1000;
+function gameLoop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
   game.update(dt);
   renderer.render(game);
-  requestAnimationFrame(loop);
+  requestAnimationFrame(gameLoop);
 }
 
 renderer.loadAssets().then(() => {
+  resizeCanvas();
   syncOverlays('start');
-  requestAnimationFrame(loop);
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
 });
