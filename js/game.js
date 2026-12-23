@@ -54,6 +54,7 @@ export class Game {
     this.fireTimer = 1.0;
     this.hydrantTimer = 2.4;
     this.shakeTime = 0;
+    this.damageFlash = 0;
     this.invulnTimer = 0;
     this.curbSparkTimer = 0;
     this.emptyWaterNoticeTimer = 0;
@@ -99,6 +100,7 @@ export class Game {
 
     this.time += safeDt;
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
+    if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - safeDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
     if (this.curbSparkTimer > 0) this.curbSparkTimer = Math.max(0, this.curbSparkTimer - safeDt);
     if (this.emptyWaterNoticeTimer > 0) {
@@ -442,16 +444,33 @@ export class Game {
 
     if (minOverlapX < minOverlapY) {
       if (overlapLeft < overlapRight) {
-        p.x -= overlapLeft;
+        if (p.x - overlapLeft >= ROAD_LEFT) {
+          p.x -= overlapLeft;
+        } else {
+          ent.x += overlapLeft;
+        }
       } else {
-        p.x += overlapRight;
+        if (p.x + overlapRight + p.width <= ROAD_RIGHT) {
+          p.x += overlapRight;
+        } else {
+          ent.x -= overlapRight;
+        }
       }
       p.vx = 0;
     } else {
       if (overlapTop < overlapBottom) {
-        p.y -= overlapTop;
+        if (p.y - overlapTop >= ROAD_TOP) {
+          p.y -= overlapTop;
+        } else {
+          ent.y += overlapTop;
+        }
       } else {
-        p.y += overlapBottom;
+        if (p.y + overlapBottom + p.height <= ROAD_BOTTOM) {
+          p.y += overlapBottom;
+        } else {
+          // Avoid pinning the truck against the bottom edge: nudge obstacle up
+          ent.y -= overlapBottom;
+        }
       }
       p.vy = 0;
     }
@@ -462,14 +481,19 @@ export class Game {
   handleCrash(ent) {
     this.lives -= 1;
     this.shakeTime = 0.35;
+    this.damageFlash = 0.28;
     this.invulnTimer = 1.4;
-    this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#f97316', 18);
+    const cx = ent.x + ent.width / 2;
+    const cy = ent.y + ent.height / 2;
+    this.spawnBurst(cx, cy, '#f97316', 14);
+    this.spawnBurst(cx, cy, '#fef08a', 8);
 
     if (this.lives <= 0) {
       this.endGame();
     } else {
       this.audio.play('crash');
-      this.addPopup(this.player.x + this.player.width / 2, this.player.y, 'OUCH!', '#ef4444');
+      const label = ent.kind === 'fire' ? 'FIRE BURN! -1 HULL' : 'CRASH! -1 HULL';
+      this.addPopup(this.player.x + this.player.width / 2, this.player.y, label, '#ef4444');
     }
   }
 

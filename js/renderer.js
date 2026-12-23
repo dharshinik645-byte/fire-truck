@@ -250,6 +250,13 @@ export class Renderer {
     this.drawWaterCannon(ctx, state);
     this.drawParticles(ctx, state.particles);
     this.drawPopups(ctx, state.popups);
+
+    if (state.damageFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(0.32, state.damageFlash * 0.9)})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.restore();
+    }
   }
 
   drawWaterCannon(ctx, state) {
