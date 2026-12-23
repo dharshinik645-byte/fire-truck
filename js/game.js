@@ -1,0 +1,382 @@
+const LANES = [120, 220, 320, 420];
+const ROAD_LEFT = 78;
+const ROAD_RIGHT = 462;
+const BEST_SCORE_KEY = 'fire_truck_run_best_v1';
+
+export class Game {
+  constructor(canvas, audio, callbacks) {
+    this.canvas = canvas;
+    this.audio = audio;
+    this.callbacks = callbacks;
+
+    this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+    this.input = {
+      left: false,
+      right: false,
+      up: false,
+      down: false,
+      spray: false,
+    };
+
+    this.reset();
+  }
+
+  reset() {
+    this.status = 'start';
+    this.time = 0;
+    this.score = 0;
+    this.firesExtinguished = 0;
+    this.lives = 3;
+    this.water = 100;
+    this.baseSpeed = 340;
+    this.speed = 340;
+    this.roadOffset = 0;
+    this.spawnTimer = 0.6;
+    this.hydrantTimer = 2.4;
+    this.shakeTime = 0;
+    this.invulnTimer = 0;
+    this.isSpraying = false;
+
+    this.player = {
+      x: 242,
+      y: 635,
+      width: 56,
+      height: 100,
+      vx: 0,
+      tilt: 0,
+    };
+
+    this.entities = [];
+    this.particles = [];
+    this.popups = [];
+  }
+
+  start() {
+    this.reset();
+    this.status = 'playing';
+    this.audio.startSiren();
+    this.callbacks.onStateChange(this.status);
+  }
+
+  togglePause() {
+    if (this.status === 'playing') {
+      this.status = 'paused';
+      this.audio.stopSiren();
+      this.callbacks.onStateChange(this.status);
+    } else if (this.status === 'paused') {
+      this.status = 'playing';
+      this.audio.startSiren();
+      this.callbacks.onStateChange(this.status);
+    }
+  }
+
+  update(dt) {
+    const safeDt = Math.min(dt, 0.05);
+    if (this.status !== 'playing') return;
+
+    this.time += safeDt;
+    if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - safeDt);
+    if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
+
+    // Difficulty ramps smoothly over time
+    this.baseSpeed = Math.min(680, 340 + this.time * 6.5);
+    let targetSpeed = this.baseSpeed;
+    if (this.input.up) targetSpeed += 130;
+    if (this.input.down) targetSpeed -= 110;
+    this.speed += (targetSpeed - this.speed) * Math.min(1, safeDt * 8);
+
+    this.roadOffset += this.speed * safeDt;
+    this.score += (this.speed * safeDt) * 0.08;
+
+    this.updatePlayer(safeDt);
+    this.updateWaterCannon(safeDt);
+    this.updateSpawners(safeDt);
+    this.updateEntities(safeDt);
+    this.updateParticles(safeDt);
+    this.updatePopups(safeDt);
+  }
+
+  updatePlayer(dt) {
+    const p = this.player;
+    const steerDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    const maxVx = 340;
+    const targetVx = steerDir * maxVx;
+
+    p.vx += (targetVx - p.vx) * Math.min(1, dt * 14);
+    p.x += p.vx * dt;
+
+    if (p.x < ROAD_LEFT) {
+      p.x = ROAD_LEFT;
+      p.vx = 0;
+    } else if (p.x + p.width > ROAD_RIGHT) {
+      p.x = ROAD_RIGHT - p.width;
+      p.vx = 0;
+    }
+
+    p.tilt = (p.vx / maxVx) * 0.12;
+  }
+
+  updateWaterCannon(dt) {
+    this.isSpraying = this.input.spray && this.water > 0;
+    if (!this.isSpraying) return;
+
+    this.water = Math.max(0, this.water - 26 * dt);
+    this.audio.play('spray');
+
+    const cx = this.player.x + this.player.width / 2;
+    const topY = this.player.y;
+
+    for (let i = 0; i < 2; i++) {
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * 18,
+        y: topY - Math.random() * 40,
+        vx: (Math.random() - 0.5) * 60,
+        vy: -420 - Math.random() * 140,
+        size: 3 + Math.random() * 3,
+        color: Math.random() > 0.35 ? '#7dd3fc' : '#e0f2fe',
+        life: 0.32,
+        maxLife: 0.32,
+      });
+    }
+
+    // Check if water stream hits any fire hazard ahead
+    const streamLeft = cx - 26;
+    const streamRight = cx + 26;
+    const streamTop = topY - 245;
+
+    for (let i = this.entities.length - 1; i >= 0; i--) {
+      const ent = this.entities[i];
+      if (ent.kind !== 'fire') continue;
+
+      const hitX = ent.x + ent.width > streamLeft && ent.x < streamRight;
+      const hitY = ent.y + ent.height > streamTop && ent.y < topY;
+      if (hitX && hitY) {
+        this.extinguishFire(i, ent);
+      }
+    }
+  }
+
+  extinguishFire(index, ent) {
+    this.entities.splice(index, 1);
+    this.score += 150;
+    this.firesExtinguished += 1;
+    this.audio.play('extinguish');
+
+    const cx = ent.x + ent.width / 2;
+    const cy = ent.y + ent.height / 2;
+    this.addPopup(cx, cy, '+150 EXTINGUISHED!', '#38bdf8');
+    this.spawnBurst(cx, cy, '#e2e8f0', 14);
+  }
+
+  updateSpawners(dt) {
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawnObstacle();
+      const minInterval = Math.max(0.42, 1.15 - this.time * 0.012);
+      this.spawnTimer = minInterval + Math.random() * 0.38;
+    }
+
+    this.hydrantTimer -= dt;
+    if (this.hydrantTimer <= 0) {
+      this.spawnHydrant();
+      this.hydrantTimer = 3.2 + Math.random() * 2.2;
+    }
+  }
+
+  spawnObstacle() {
+    const laneIdx = Math.floor(Math.random() * LANES.length);
+    const laneCenter = LANES[laneIdx];
+    const roll = Math.random();
+
+    let entity;
+    if (roll < 0.28) {
+      entity = {
+        kind: 'obstacle',
+        sprite: 'car_blue',
+        width: 50,
+        height: 84,
+        speedOffset: -140,
+      };
+    } else if (roll < 0.52) {
+      entity = {
+        kind: 'obstacle',
+        sprite: 'car_yellow',
+        width: 50,
+        height: 84,
+        speedOffset: -120,
+      };
+    } else if (roll < 0.72) {
+      entity = {
+        kind: 'obstacle',
+        sprite: 'cone',
+        width: 38,
+        height: 38,
+        speedOffset: 0,
+      };
+    } else if (roll < 0.86) {
+      entity = {
+        kind: 'obstacle',
+        sprite: 'barrier',
+        width: 78,
+        height: 28,
+        speedOffset: 0,
+      };
+    } else {
+      entity = {
+        kind: 'fire',
+        sprite: 'fire_hazard',
+        width: 54,
+        height: 54,
+        speedOffset: 0,
+      };
+    }
+
+    entity.x = laneCenter - entity.width / 2;
+    entity.y = -entity.height - 20;
+
+    // Avoid overlapping another entity at the spawn line
+    const blocked = this.entities.some(
+      (e) => Math.abs(e.x - entity.x) < 56 && e.y < 80
+    );
+    if (!blocked) {
+      this.entities.push(entity);
+    }
+  }
+
+  spawnHydrant() {
+    const laneCenter = LANES[Math.floor(Math.random() * LANES.length)];
+    const width = 42;
+    const height = 42;
+    const x = laneCenter - width / 2;
+    const y = -height - 20;
+
+    const blocked = this.entities.some(
+      (e) => Math.abs(e.x - x) < 52 && e.y < 60
+    );
+    if (!blocked) {
+      this.entities.push({
+        kind: 'hydrant',
+        sprite: 'hydrant',
+        x,
+        y,
+        width,
+        height,
+        speedOffset: 0,
+      });
+    }
+  }
+
+  updateEntities(dt) {
+    const p = this.player;
+    const pad = 8;
+
+    for (let i = this.entities.length - 1; i >= 0; i--) {
+      const ent = this.entities[i];
+      ent.y += (this.speed + ent.speedOffset) * dt;
+
+      if (ent.y > this.canvas.height + 120) {
+        this.entities.splice(i, 1);
+        continue;
+      }
+
+      const collided =
+        p.x + pad < ent.x + ent.width - 4 &&
+        p.x + p.width - pad > ent.x + 4 &&
+        p.y + pad < ent.y + ent.height - 4 &&
+        p.y + p.height - pad > ent.y + 4;
+
+      if (!collided) continue;
+
+      if (ent.kind === 'hydrant') {
+        this.entities.splice(i, 1);
+        this.water = Math.min(100, this.water + 30);
+        this.score += 50;
+        this.audio.play('pickup');
+        this.addPopup(ent.x + ent.width / 2, ent.y, '+30 WATER', '#38bdf8');
+        this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#38bdf8', 10);
+      } else if (this.invulnTimer <= 0) {
+        this.entities.splice(i, 1);
+        this.handleCrash(ent);
+      }
+    }
+  }
+
+  handleCrash(ent) {
+    this.lives -= 1;
+    this.shakeTime = 0.35;
+    this.invulnTimer = 1.4;
+    this.spawnBurst(ent.x + ent.width / 2, ent.y + ent.height / 2, '#f97316', 18);
+
+    if (this.lives <= 0) {
+      this.endGame();
+    } else {
+      this.audio.play('crash');
+      this.addPopup(this.player.x + this.player.width / 2, this.player.y, 'OUCH!', '#ef4444');
+    }
+  }
+
+  endGame() {
+    this.status = 'gameover';
+    this.audio.stopSiren();
+    this.audio.play('gameover');
+
+    const finalScore = Math.floor(this.score);
+    if (finalScore > this.bestScore) {
+      this.bestScore = finalScore;
+      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore));
+    }
+
+    this.callbacks.onGameOver({
+      score: finalScore,
+      fires: this.firesExtinguished,
+      best: this.bestScore,
+    });
+  }
+
+  spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 180;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        size: 2.5 + Math.random() * 4,
+        color,
+        life: 0.45,
+        maxLife: 0.45,
+      });
+    }
+  }
+
+  addPopup(x, y, text, color) {
+    this.popups.push({
+      x,
+      y,
+      text,
+      color,
+      life: 0.9,
+      maxLife: 0.9,
+    });
+  }
+
+  updateParticles(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+  }
+
+  updatePopups(dt) {
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const pop = this.popups[i];
+      pop.y -= 42 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) this.popups.splice(i, 1);
+    }
+  }
+}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fire Truck Run — 2D Arcade</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="siren-dot red"></span>
+        <h1>FIRE TRUCK RUN</h1>
+        <span class="siren-dot blue"></span>
+      </div>
+      <div class="top-actions">
+        <button id="btnSiren" class="icon-btn" type="button" title="Toggle Siren (M)" aria-label="Toggle Sound">🔊 Sound: ON</button>
+        <button id="btnPause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">⏸ Pause</button>
+      </div>
+    </header>
+
+    <div class="canvas-stage">
+      <canvas id="gameCanvas" width="540" height="800"></canvas>
+
+      <!-- Start Overlay -->
+      <section id="overlayStart" class="overlay active" aria-label="Start Screen">
+        <div class="panel">
+          <div class="badge">EMERGENCY DISPATCH</div>
+          <h2>FIRE TRUCK RUN</h2>
+          <p class="subtitle">Race through city traffic, dodge roadblocks, collect water drops, and blast fires with your water cannon!</p>
+          <div class="controls-grid">
+            <div><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd><span>Steer</span></div>
+            <div><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd><span>Speed</span></div>
+            <div><kbd>Space</kbd><span>Water Cannon</span></div>
+            <div><kbd>P</kbd> / <kbd>M</kbd><span>Pause / Mute</span></div>
+          </div>
+          <button id="btnStart" class="primary-btn" type="button">START RUN</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlayPause" class="overlay" aria-label="Pause Screen">
+        <div class="panel">
+          <div class="badge">STANDBY</div>
+          <h2>PAUSED</h2>
+          <p class="subtitle">Take a breather, Chief. The city still needs you.</p>
+          <div class="btn-row">
+            <button id="btnResume" class="primary-btn" type="button">RESUME</button>
+            <button id="btnRestartPause" class="secondary-btn" type="button">RESTART</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlayGameOver" class="overlay" aria-label="Game Over Screen">
+        <div class="panel">
+          <div class="badge danger">SHIFT ENDED</div>
+          <h2>GAME OVER</h2>
+          <div class="stats-summary">
+            <div class="stat-box">
+              <span class="label">SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="label">FIRES PUT OUT</span>
+              <strong id="finalFires">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="label">BEST</span>
+              <strong id="finalBest">0</strong>
+            </div>
+          </div>
+          <button id="btnRestart" class="primary-btn" type="button">PLAY AGAIN</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="touch-controls" aria-label="Touch Controls">
+      <button id="touchLeft" class="touch-btn" type="button">◀ LEFT</button>
+      <button id="touchSpray" class="touch-btn spray" type="button">💦 SPRAY</button>
+      <button id="touchRight" class="touch-btn" type="button">RIGHT ▶</button>
+    </footer>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

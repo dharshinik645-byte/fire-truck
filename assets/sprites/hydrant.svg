@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <circle cx="24" cy="24" r="20" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="24" cy="24" r="14" fill="#0284c7" stroke="#e0f2fe" stroke-width="2"/>
+  <!-- Water Drop Icon -->
+  <path d="M24 11 C24 11 15 22 15 28 A9 9 0 0 0 33 28 C33 22 24 11 24 11 Z" fill="#e0f2fe"/>
+  <path d="M20 28 A4 4 0 0 0 24 32" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+</svg>

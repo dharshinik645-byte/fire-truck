@@ -1,0 +1,277 @@
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.sprites = {};
+  }
+
+  loadAssets() {
+    const manifest = {
+      firetruck: 'assets/sprites/firetruck.svg',
+      car_blue: 'assets/sprites/car_blue.svg',
+      car_yellow: 'assets/sprites/car_yellow.svg',
+      cone: 'assets/sprites/cone.svg',
+      barrier: 'assets/sprites/barrier.svg',
+      hydrant: 'assets/sprites/hydrant.svg',
+      fire_hazard: 'assets/sprites/fire_hazard.svg',
+    };
+
+    const promises = Object.entries(manifest).map(([key, src]) => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          this.sprites[key] = img;
+          resolve();
+        };
+        img.onerror = () => {
+          resolve();
+        };
+        img.src = src;
+      });
+    });
+
+    return Promise.all(promises);
+  }
+
+  render(state) {
+    const ctx = this.ctx;
+    const { width, height } = this.canvas;
+
+    ctx.save();
+    if (state.shakeTime > 0) {
+      const mag = Math.min(10, state.shakeTime * 28);
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    this.drawEnvironment(ctx, width, height, state.roadOffset);
+    this.drawEntities(ctx, state.entities, state.time);
+    this.drawWaterCannon(ctx, state);
+    this.drawPlayer(ctx, state);
+    this.drawParticles(ctx, state.particles);
+    this.drawPopups(ctx, state.popups);
+    this.drawHUD(ctx, width, state);
+
+    ctx.restore();
+  }
+
+  drawEnvironment(ctx, width, height, roadOffset) {
+    // Grass / city shoulders
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(0, 0, width, height);
+
+    // Sidewalks
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(54, 0, 16, height);
+    ctx.fillRect(width - 70, 0, 16, height);
+
+    // Asphalt road
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(70, 0, width - 140, height);
+
+    // Road edge lines
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(74, 0, 4, height);
+    ctx.fillRect(width - 78, 0, 4, height);
+
+    // Center double yellow line
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(width / 2 - 4, 0, 3, height);
+    ctx.fillRect(width / 2 + 1, 0, 3, height);
+
+    // Dashed lane dividers (4 lanes: 70..170, 170..270, 270..370, 370..470)
+    const dashPeriod = 72;
+    const offset = roadOffset % dashPeriod;
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.65)';
+    for (let y = -dashPeriod + offset; y < height + dashPeriod; y += dashPeriod) {
+      ctx.fillRect(168, y, 4, 38);
+      ctx.fillRect(368, y, 4, 38);
+    }
+
+    // Scrolling roadside trees & hydrants/lamps for speed sensation
+    const propPeriod = 160;
+    const propOffset = roadOffset % propPeriod;
+    for (let y = -propPeriod + propOffset; y < height + propPeriod; y += propPeriod) {
+      this.drawTree(ctx, 27, y);
+      this.drawTree(ctx, width - 27, y + 80);
+    }
+  }
+
+  drawTree(ctx, x, y) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.beginPath();
+    ctx.arc(x + 3, y + 4, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#166534';
+    ctx.beginPath();
+    ctx.arc(x, y, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.arc(x - 3, y - 3, 11, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawEntities(ctx, entities, time) {
+    for (const ent of entities) {
+      const sprite = this.sprites[ent.sprite];
+      ctx.save();
+      ctx.translate(ent.x + ent.width / 2, ent.y + ent.height / 2);
+
+      if (ent.kind === 'hydrant') {
+        const pulse = 1 + Math.sin(time * 7) * 0.08;
+        ctx.scale(pulse, pulse);
+      } else if (ent.kind === 'fire') {
+        const flicker = 1 + Math.sin(time * 18 + ent.x) * 0.07;
+        ctx.scale(flicker, 1 / flicker);
+      }
+
+      if (sprite) {
+        ctx.drawImage(sprite, -ent.width / 2, -ent.height / 2, ent.width, ent.height);
+      } else {
+        ctx.fillStyle = ent.kind === 'hydrant' ? '#38bdf8' : '#f97316';
+        ctx.fillRect(-ent.width / 2, -ent.height / 2, ent.width, ent.height);
+      }
+      ctx.restore();
+    }
+  }
+
+  drawWaterCannon(ctx, state) {
+    if (!state.isSpraying || state.water <= 0) return;
+
+    const p = state.player;
+    const cx = p.x + p.width / 2;
+    const topY = p.y;
+
+    const grad = ctx.createLinearGradient(cx, topY, cx, topY - 240);
+    grad.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
+    grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.72)');
+    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+    ctx.save();
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, topY);
+    ctx.lineTo(cx - 24, topY - 240);
+    ctx.lineTo(cx + 24, topY - 240);
+    ctx.lineTo(cx + 5, topY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawPlayer(ctx, state) {
+    const p = state.player;
+    if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 14) % 2 === 0) {
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
+    ctx.rotate(p.tilt);
+
+    const sprite = this.sprites.firetruck;
+    if (sprite) {
+      ctx.drawImage(sprite, -p.width / 2, -p.height / 2, p.width, p.height);
+    } else {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-p.width / 2, -p.height / 2, p.width, p.height);
+    }
+
+    // Alternating siren glow
+    if (state.status === 'playing') {
+      const flash = Math.floor(state.time * 8) % 2 === 0;
+      ctx.globalCompositeOperation = 'lighter';
+      const glowX = flash ? -10 : 10;
+      const glowColor = flash ? 'rgba(59, 130, 246, 0.55)' : 'rgba(239, 68, 68, 0.55)';
+      const grad = ctx.createRadialGradient(glowX, -18, 2, glowX, -18, 34);
+      grad.addColorStop(0, glowColor);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(glowX, -18, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  drawParticles(ctx, particles) {
+    for (const pt of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawPopups(ctx, popups) {
+    ctx.save();
+    ctx.font = 'bold 18px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    for (const pop of popups) {
+      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.restore();
+  }
+
+  drawHUD(ctx, width, state) {
+    ctx.save();
+
+    // Top HUD bar background
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillRect(10, 10, width - 20, 62);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(10, 10, width - 20, 62);
+
+    // Score
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.fillText('SCORE', 24, 28);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 20px "Segoe UI", sans-serif';
+    ctx.fillText(Math.floor(state.score).toString(), 24, 52);
+
+    // Speed
+    const mph = Math.round(state.speed * 0.16);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.fillText('SPEED', 142, 28);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '900 18px "Segoe UI", sans-serif';
+    ctx.fillText(`${mph} MPH`, 142, 51);
+
+    // Water tank bar
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.fillText('WATER TANK', 252, 28);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(252, 36, 136, 16);
+    ctx.fillStyle = state.water > 25 ? '#38bdf8' : '#f97316';
+    ctx.fillRect(254, 38, Math.max(0, (132 * state.water) / 100), 12);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.strokeRect(252, 36, 136, 16);
+
+    // Lives
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.fillText('HULL', 416, 28);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < state.lives ? '#ef4444' : '#334155';
+      ctx.beginPath();
+      ctx.arc(426 + i * 26, 44, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
